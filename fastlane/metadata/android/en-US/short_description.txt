@@ -1,0 +1,1 @@
+Offline-first Kanban board for Android with zero permissions and Material 3.

@@ -1,0 +1,16 @@
+Traylane is a local-first Kanban board for Android. It is built for organizing personal work, side projects, and daily tasks on your own phone, with no account, no sign-up, and no cloud sync.
+
+Everything you write stays in a local database on the device. There is no server to trust and no backup you did not make yourself.
+
+Features:
+
+- Customizable stages (columns) with optional Work-In-Progress (WIP) limits
+- Task cards with priorities, tags, checklists (subtasks), due dates, and quick actions
+- Search, filtering, Task Archive, and one-tap sweep for completed tasks
+- Board Pulse local analytics showing stage distribution and workload
+- Adaptive Material 3 Expressive layout for phones, foldables, and tablets, with light, dark, and Android dynamic colors
+- Local JSON backup and restore so you keep full ownership of your data
+
+Privacy:
+
+Traylane requests zero permissions. It does not ask for internet access, storage, or anything else. The app contains no ads, no analytics, and no trackers. All boards, cards, and settings are stored locally on your device, and they leave only if you export a backup and share it yourself.

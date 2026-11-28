@@ -1,0 +1,9 @@
+Initial release, version 1.0.0.
+
+- Multi-stage Kanban board with customizable columns and optional WIP limits
+- Task cards with checklists, tags, priorities, and due dates
+- Board Pulse analytics for stage distribution and workload
+- Task Archive and one-tap sweep for completed tasks
+- Local JSON backup and restore
+- Adaptive Material 3 Expressive interface with light, dark, and dynamic colors
+- Zero permissions, ads, analytics, and trackers
