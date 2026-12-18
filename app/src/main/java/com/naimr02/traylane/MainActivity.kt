@@ -269,7 +269,6 @@ class MainActivity : ComponentActivity() {
 
                     composable(ROUTE_ABOUT) {
                         AboutScreen(
-                            useDynamicColor = uiState.useDynamicColor,
                             onNavigateBack = { navController.popBackStack() },
                         )
                     }

@@ -80,8 +80,8 @@
     <string name="quick_add_in_column_format">Add to %1$s</string>
     <string name="label_stage_color">Stage color</string>
     <string name="cd_stage_color_swatch">Select %1$s stage color</string>
-    <string name="stage_color_terracotta">Terracotta</string>
-    <string name="stage_color_ocean_blue">Ocean Blue</string>
+    <string name="stage_color_blue">Blue</string>
+    <string name="stage_color_slate_blue">Slate Blue</string>
     <string name="stage_color_amber">Amber</string>
     <string name="stage_color_forest_green">Forest Green</string>
     <string name="stage_color_crimson">Crimson</string>
@@ -281,7 +281,7 @@
     <string name="onboarding_preview_swept_subtitle">Completed tasks stay tucked safely in Archive whenever you want them back.</string>
     <string name="onboarding_preview_reset_demo">Reset demo</string>
     <string name="onboarding_appearance_title">Make it yours</string>
-    <string name="onboarding_appearance_subtitle">Use your wallpaper\'s Material You colors or Traylane\'s warm terracotta palette.</string>
+    <string name="onboarding_appearance_subtitle">Use your wallpaper\'s Material You colors or Traylane\'s blue palette.</string>
     <string name="onboarding_workspace_title">Choose a starting board</string>
     <string name="onboarding_template_default_title">Default Board</string>
     <string name="onboarding_template_sprint_title">Sprint Board</string>

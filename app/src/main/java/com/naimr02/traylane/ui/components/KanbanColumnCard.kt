@@ -59,8 +59,8 @@ const val COLUMN_COLOR_PRESET_COUNT = 10
 fun columnColorNameRes(accentIndex: Int): Int {
     val normalized = ((accentIndex % COLUMN_COLOR_PRESET_COUNT) + COLUMN_COLOR_PRESET_COUNT) % COLUMN_COLOR_PRESET_COUNT
     return when (normalized) {
-        0 -> R.string.stage_color_terracotta
-        1 -> R.string.stage_color_ocean_blue
+        0 -> R.string.stage_color_blue
+        1 -> R.string.stage_color_slate_blue
         2 -> R.string.stage_color_amber
         3 -> R.string.stage_color_forest_green
         4 -> R.string.stage_color_crimson

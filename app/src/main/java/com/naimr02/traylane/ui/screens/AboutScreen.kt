@@ -83,7 +83,6 @@ import com.naimr02.traylane.R
 import com.naimr02.traylane.ui.components.ExpressiveConnectedButtonGroup
 import com.naimr02.traylane.ui.theme.ExpressiveMotion
 import com.naimr02.traylane.ui.theme.LocalExpressiveColors
-import com.naimr02.traylane.ui.theme.LocalIsDarkTheme
 import com.naimr02.traylane.ui.theme.LocalKanbanShapes
 import com.naimr02.traylane.ui.theme.MonoFontFamily
 import com.naimr02.traylane.ui.theme.rememberTraylaneHaptics
@@ -99,13 +98,11 @@ private enum class IconShowcaseMode {
 
 @Composable
 fun AboutScreen(
-    useDynamicColor: Boolean,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shapes = LocalKanbanShapes.current
     val expressiveColors = LocalExpressiveColors.current
-    val isDark = LocalIsDarkTheme.current
     val haptics = rememberTraylaneHaptics()
     val clipboard = LocalClipboard.current
     val uriHandler = LocalUriHandler.current
@@ -138,15 +135,10 @@ fun AboutScreen(
         }
     }
 
-    val dynamicActive = useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val isAdaptive = iconMode == IconShowcaseMode.ADAPTIVE
 
     val adaptiveContainerColor = MaterialTheme.colorScheme.primaryContainer
-    val adaptiveEmblemTint = if (dynamicActive || isDark) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        Color(0xFF9C412A)
-    }
+    val adaptiveEmblemTint = MaterialTheme.colorScheme.onPrimaryContainer
 
     val heroContainerColor by animateColorAsState(
         targetValue = if (isAdaptive) adaptiveContainerColor else Color(0xFF425582),
