@@ -145,6 +145,15 @@
     <string name="backup_import_holding_button">Keep holding…</string>
     <string name="backup_import_success">Board restored successfully</string>
     <string name="backup_import_error_read">Could not read the selected file.</string>
+    <string name="backup_error_empty_file">The selected file is empty.</string>
+    <string name="backup_error_invalid_json">Could not parse JSON. Make sure you selected a valid Traylane backup file.</string>
+    <string name="backup_error_not_traylane">This file isn\'t a valid Traylane backup.</string>
+    <string name="backup_error_unsupported_version">Unsupported backup version (%1$d).</string>
+    <string name="backup_error_missing_stages">Backup is missing workflow stages.</string>
+    <plurals name="backup_error_too_few_stages">
+        <item quantity="one">Backup must contain at least %1$d workflow stage.</item>
+        <item quantity="other">Backup must contain at least %1$d workflow stages.</item>
+    </plurals>
     <string name="settings_quick_capture_title">Quick-Capture Defaults</string>
     <string name="settings_default_priority_label">Default priority</string>
     <string name="settings_default_target_stage_label">Default target stage</string>

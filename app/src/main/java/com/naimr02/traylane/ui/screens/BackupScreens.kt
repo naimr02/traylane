@@ -77,6 +77,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.naimr02.traylane.R
+import com.naimr02.traylane.data.BackupParseError
 import com.naimr02.traylane.data.BackupParseResult
 import com.naimr02.traylane.data.BoardBackupPreview
 import com.naimr02.traylane.ui.components.ExpressiveHoldConfirmDialog
@@ -378,7 +379,7 @@ fun ImportBackupScreen(
                             haptics.performLightTap()
                         }
                         is BackupParseResult.Error -> {
-                            errorMessage = parseResult.message
+                            errorMessage = parseResult.error.toUserMessage(context)
                         }
                     }
                 }
@@ -771,6 +772,19 @@ fun ImportBackupScreen(
     }
 }
 
+internal fun BackupParseError.toUserMessage(context: Context): String = when (this) {
+    BackupParseError.EmptyFile -> context.getString(R.string.backup_error_empty_file)
+    BackupParseError.InvalidJson -> context.getString(R.string.backup_error_invalid_json)
+    BackupParseError.NotTraylaneBackup -> context.getString(R.string.backup_error_not_traylane)
+    is BackupParseError.UnsupportedSchemaVersion ->
+        context.getString(R.string.backup_error_unsupported_version, schemaVersion)
+    BackupParseError.MissingStages -> context.getString(R.string.backup_error_missing_stages)
+    is BackupParseError.TooFewStages -> context.resources.getQuantityString(
+        R.plurals.backup_error_too_few_stages,
+        minimumStages,
+        minimumStages,
+    )
+}
 
 private fun resolveDisplayName(context: Context, uri: Uri): String {
     try {

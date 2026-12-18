@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.window.core.layout.WindowSizeClass
+import com.naimr02.traylane.data.BackupParseError
 import com.naimr02.traylane.data.BackupParseResult
 import com.naimr02.traylane.data.KanbanBackupJson
 import com.naimr02.traylane.data.KanbanColumnEntity
@@ -43,7 +44,6 @@ import com.naimr02.traylane.ui.components.taskCardHairlineColor
 import com.naimr02.traylane.ui.components.TaskEditorContent
 import com.naimr02.traylane.ui.theme.TraylaneTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -246,7 +246,7 @@ class AdaptiveBoardAndBackupTest {
 
         val malformed = KanbanBackupJson.decode("{ definitely not a board }")
         assertTrue(malformed is BackupParseResult.Error)
-        assertFalse((malformed as BackupParseResult.Error).message.isBlank())
+        assertEquals(BackupParseError.InvalidJson, (malformed as BackupParseResult.Error).error)
     }
 
     @Test

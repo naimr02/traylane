@@ -129,7 +129,7 @@ fun OnboardingScreen(
                 }
                 when (parseResult) {
                     null -> restoreErrorMessage = importReadErrorMessage
-                    is BackupParseResult.Error -> restoreErrorMessage = parseResult.message
+                    is BackupParseResult.Error -> restoreErrorMessage = parseResult.error.toUserMessage(context)
                     is BackupParseResult.Success -> {
                         onCompleteWithBackup(parseResult.preview)
                         haptics.performLongPress()
