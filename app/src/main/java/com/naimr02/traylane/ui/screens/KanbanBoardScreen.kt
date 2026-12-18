@@ -1,7 +1,5 @@
 package com.naimr02.traylane.ui.screens
 
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -149,6 +147,9 @@ import com.naimr02.traylane.ui.components.ExpressiveToast
 import com.naimr02.traylane.ui.components.ExpressiveToastHost
 import com.naimr02.traylane.ui.components.ExpressiveToastKind
 import com.naimr02.traylane.ui.components.KanbanColumnCard
+import com.naimr02.traylane.ui.components.PredictiveBackDismissHandler
+import com.naimr02.traylane.ui.components.predictiveBackTransform
+import com.naimr02.traylane.ui.components.rememberPredictiveBackMotion
 import com.naimr02.traylane.ui.components.insetFocusRing
 import com.naimr02.traylane.ui.components.TaskEditorContent
 import com.naimr02.traylane.ui.components.TaskEditorSheet
@@ -160,7 +161,6 @@ import com.naimr02.traylane.ui.theme.LocalKanbanShapes
 import com.naimr02.traylane.ui.theme.MorphingCookieToSquircleShape
 import com.naimr02.traylane.ui.theme.rememberTraylaneHaptics
 import androidx.window.core.layout.WindowSizeClass
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -235,47 +235,6 @@ fun KanbanBoardScreen(
             .flatMap { it.tasks.asSequence() }
             .firstOrNull { it.id == id }
     }
-    // Predictive back: dismiss the topmost overlay / inline pane first, leaving system
-    // Predictive Back-to-Home unobstructed on the resting board. If the gesture is cancelled the
-    // progress flow is cancelled and nothing is dismissed.
-    val hasDismissableOverlay = splitMenuExpanded || uiState.isSearchActive || showCommandHub ||
-        showFilterSheet || showBoardPulseSheet || showEditorSheet || quickActionsTask != null
-    PredictiveBackHandler(enabled = hasDismissableOverlay) { progress ->
-        var committed = false
-        try {
-            progress.collect { }
-            committed = true
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        }
-        if (committed) {
-            when {
-                splitMenuExpanded -> splitMenuExpanded = false
-                uiState.isSearchActive -> viewModel.closeSearch()
-                showCommandHub -> showCommandHub = false
-                showFilterSheet -> showFilterSheet = false
-                showBoardPulseSheet -> {
-                    showBoardPulseSheet = false
-                    if (isExpandedBoard) {
-                        coroutineScope.launch {
-                            if (supportingNavigator.canNavigateBack()) supportingNavigator.navigateBack()
-                        }
-                    }
-                }
-                showEditorSheet -> {
-                    showEditorSheet = false
-                    editorTaskId = null
-                    if (isExpandedBoard) {
-                        coroutineScope.launch {
-                            if (listDetailNavigator.canNavigateBack()) listDetailNavigator.navigateBack()
-                        }
-                    }
-                }
-                else -> quickActionsTaskId = null
-            }
-        }
-    }
-
     // Keep the adaptive pane navigators in sync with the overlay state flags.
     LaunchedEffect(showEditorSheet, boardLayout) {
         if (isExpandedBoard && showEditorSheet) {
@@ -351,6 +310,20 @@ fun KanbanBoardScreen(
         showEditorSheet = false
         editorTaskId = null
     }
+
+    // Only inline surfaces are handled here: sheets, dialogs, menus and the full-screen search own
+    // their back gesture, and the resting board leaves back-to-home to the system. The search
+    // handler is registered last so it wins when both are open.
+    val editorPaneBack = rememberPredictiveBackMotion()
+    PredictiveBackDismissHandler(
+        enabled = isExpandedBoard && showEditorSheet,
+        motion = editorPaneBack,
+    ) { dismissEditor() }
+    val searchBack = rememberPredictiveBackMotion()
+    PredictiveBackDismissHandler(
+        enabled = uiState.isSearchActive,
+        motion = searchBack,
+    ) { viewModel.closeSearch() }
 
     // Hoisted once so KanbanColumnCard / TaskCard never see fresh lambdas when unrelated UI state
     // (toast, pulse, hub) changes recompose the board.
@@ -467,7 +440,9 @@ fun KanbanBoardScreen(
                         matchCount = uiState.columns.sumOf { it.tasks.size },
                         onClear = { searchQueryState.setTextAndPlaceCursorAtEnd("") },
                         onClose = { viewModel.closeSearch() },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .predictiveBackTransform(searchBack),
                     )
                 }
 
@@ -533,6 +508,7 @@ fun KanbanBoardScreen(
                                                         applyNavigationBarPadding = false,
                                                         modifier = Modifier
                                                             .fillMaxSize()
+                                                            .predictiveBackTransform(editorPaneBack)
                                                             .testTag("task_editor_pane"),
                                                     )
                                                 }

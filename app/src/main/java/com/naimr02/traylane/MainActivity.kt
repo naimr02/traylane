@@ -134,7 +134,7 @@ class MainActivity : ComponentActivity() {
                                 enterTransition = { sharedAxisEnter(navSlideSpec, navFadeSpec) },
                                 exitTransition = { sharedAxisExit(navSlideSpec, navFadeSpec) },
                                 popEnterTransition = { sharedAxisPopEnter(navSlideSpec, navFadeSpec) },
-                                popExitTransition = { sharedAxisPopExit(navSlideSpec, navFadeSpec) },
+                                popExitTransition = { sharedAxisPopExit(navSlideSpec, navScaleSpec, navFadeSpec) },
                             ) {
                             composable(
                                 route = ROUTE_ONBOARDING,

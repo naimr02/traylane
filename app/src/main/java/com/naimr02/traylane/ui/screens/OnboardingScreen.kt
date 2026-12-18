@@ -1,6 +1,5 @@
 package com.naimr02.traylane.ui.screens
 
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -64,6 +63,9 @@ import com.naimr02.traylane.data.BackupParseResult
 import com.naimr02.traylane.data.BoardBackupPreview
 import com.naimr02.traylane.data.ThemeMode
 import com.naimr02.traylane.data.WorkspaceTemplate
+import com.naimr02.traylane.ui.components.PredictiveBackDismissHandler
+import com.naimr02.traylane.ui.components.predictiveBackTransform
+import com.naimr02.traylane.ui.components.rememberPredictiveBackMotion
 import com.naimr02.traylane.ui.theme.ExpressiveMotion
 import com.naimr02.traylane.ui.theme.rememberTraylaneHaptics
 import kotlinx.coroutines.CancellationException
@@ -99,19 +101,14 @@ fun OnboardingScreen(
     var isBusy by remember { mutableStateOf(false) }
     var restoreErrorMessage by remember { mutableStateOf<String?>(null) }
 
-    // Predictive back steps to the previous onboarding page on a committed gesture and leaves the
-    // pager untouched when the user aborts (the progress flow is cancelled).
-    PredictiveBackHandler(enabled = pagerState.currentPage > 0 && !isBusy) { progress ->
-        var committed = false
-        try {
-            progress.collect { }
-            committed = true
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        }
-        if (committed) {
-            pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0))
-        }
+    // Back steps to the previous onboarding page; on the first page it is left to the system.
+    val pageBack = rememberPredictiveBackMotion()
+    PredictiveBackDismissHandler(
+        enabled = pagerState.currentPage > 0 && !isBusy,
+        motion = pageBack,
+    ) {
+        coroutineScope.launch { pageBack.settle() }
+        pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0))
     }
 
     val openDocumentLauncher = rememberLauncherForActivityResult(
@@ -311,7 +308,8 @@ fun OnboardingScreen(
                 beyondViewportPageCount = 1,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(innerPadding)
+                    .predictiveBackTransform(pageBack),
             ) { page ->
                 when (page) {
                     0 -> WelcomeOnboardingPage()

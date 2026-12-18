@@ -1,6 +1,5 @@
 package com.naimr02.traylane.ui.components
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
@@ -86,9 +85,8 @@ fun CommandHubOverlay(
     val haptics = rememberTraylaneHaptics()
     val visible = transitionState.targetState
 
-    BackHandler(enabled = visible) {
-        onDismiss()
-    }
+    val backMotion = rememberPredictiveBackMotion()
+    PredictiveBackDismissHandler(enabled = visible, motion = backMotion) { onDismiss() }
 
     val activeTasksCount = boardPulse.activeCount
     val activePoints = boardPulse.activePoints
@@ -140,7 +138,8 @@ fun CommandHubOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(start = 16.dp, end = 16.dp, top = 72.dp, bottom = 16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 72.dp, bottom = 16.dp)
+                .predictiveBackTransform(backMotion),
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
