@@ -1,6 +1,7 @@
 package com.naimr02.traylane.data
 
 import android.content.Context
+import androidx.core.content.edit
 
 enum class ThemeMode {
     AUTO,
@@ -30,13 +31,13 @@ class ThemePreferences(context: Context) {
     }
 
     fun setThemeMode(mode: ThemeMode) {
-        prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+        prefs.edit { putString(KEY_THEME_MODE, mode.name) }
     }
 
     fun isDynamicColorEnabled(): Boolean = prefs.getBoolean(KEY_DYNAMIC_COLOR, false)
 
     fun setDynamicColorEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
+        prefs.edit { putBoolean(KEY_DYNAMIC_COLOR, enabled) }
     }
 
     fun getCardDensity(): CardDensity {
@@ -45,13 +46,13 @@ class ThemePreferences(context: Context) {
     }
 
     fun setCardDensity(density: CardDensity) {
-        prefs.edit().putString(KEY_CARD_DENSITY, density.name).apply()
+        prefs.edit { putString(KEY_CARD_DENSITY, density.name) }
     }
 
     fun isHapticsEnabled(): Boolean = prefs.getBoolean(KEY_HAPTICS_ENABLED, true)
 
     fun setHapticsEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_HAPTICS_ENABLED, enabled).apply()
+        prefs.edit { putBoolean(KEY_HAPTICS_ENABLED, enabled) }
     }
 
     fun getDefaultPriority(): Priority {
@@ -70,7 +71,7 @@ class ThemePreferences(context: Context) {
         } else {
             Priority.MEDIUM
         }
-        prefs.edit().putString(KEY_DEFAULT_PRIORITY, sanitized.name).apply()
+        prefs.edit { putString(KEY_DEFAULT_PRIORITY, sanitized.name) }
     }
 
     fun getDefaultTargetStage(): QuickCaptureTargetStage {
@@ -80,13 +81,13 @@ class ThemePreferences(context: Context) {
     }
 
     fun setDefaultTargetStage(targetStage: QuickCaptureTargetStage) {
-        prefs.edit().putString(KEY_DEFAULT_TARGET_STAGE, targetStage.name).apply()
+        prefs.edit { putString(KEY_DEFAULT_TARGET_STAGE, targetStage.name) }
     }
 
     fun hasCompletedOnboarding(): Boolean = prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false)
 
     fun setHasCompletedOnboarding(completed: Boolean) {
-        prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETED, completed).apply()
+        prefs.edit { putBoolean(KEY_ONBOARDING_COMPLETED, completed) }
     }
 
     private companion object {

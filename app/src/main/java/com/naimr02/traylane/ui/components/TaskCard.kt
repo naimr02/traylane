@@ -83,6 +83,7 @@ internal fun shouldShowDueDateChip(task: TaskEntity, isDoneColumn: Boolean): Boo
 fun TaskCard(
     task: TaskEntity,
     isDoneColumn: Boolean,
+    modifier: Modifier = Modifier,
     dueUrgency: DueUrgency = DueUrgency.NONE,
     columnAccentIndex: Int,
     nextColumnIsDone: Boolean,
@@ -96,7 +97,6 @@ fun TaskCard(
     onMoveLeft: () -> Unit,
     onMoveRight: () -> Unit,
     enableCardPressFeedback: Boolean = true,
-    modifier: Modifier = Modifier,
 ) {
     val shapes = LocalKanbanShapes.current
     val expressiveColors = LocalExpressiveColors.current

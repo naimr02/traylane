@@ -84,6 +84,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -171,6 +172,7 @@ fun TaskEditorContent(
     existingTask: TaskEntity?,
     initialColumnId: Long,
     columns: List<KanbanColumnEntity>,
+    modifier: Modifier = Modifier,
     defaultPriority: Priority = Priority.MEDIUM,
     canMoveUp: Boolean = false,
     canMoveDown: Boolean = false,
@@ -187,7 +189,6 @@ fun TaskEditorContent(
         effortPoints: Int?,
     ) -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
     // Inline detail panes already inherit the Scaffold's navigation-bar insets.
     applyNavigationBarPadding: Boolean = true,
 ) {
@@ -519,11 +520,7 @@ fun TaskEditorContent(
                                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                 ) {
                                     Text(
-                                        text = if (parsedTagCount == 1) {
-                                            stringResource(R.string.indicator_tag_single)
-                                        } else {
-                                            stringResource(R.string.indicator_tags_plural, parsedTagCount)
-                                        },
+                                        text = pluralStringResource(R.plurals.indicator_tags, parsedTagCount, parsedTagCount),
                                         style = MaterialTheme.typography.labelSmall,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                     )

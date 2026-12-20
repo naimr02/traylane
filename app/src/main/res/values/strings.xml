@@ -50,7 +50,10 @@
     <string name="hero_task_done_title">Task completed!</string>
     <string name="hero_task_created_title">Task added to board</string>
     <string name="confirm_delete_column_title">Delete column?</string>
-    <string name="confirm_delete_column_body">Deleting \"%1$s\" will also remove its %2$d task(s).</string>
+    <plurals name="confirm_delete_column_body">
+        <item quantity="one">Deleting \"%1$s\" will also remove its %2$d task.</item>
+        <item quantity="other">Deleting \"%1$s\" will also remove its %2$d tasks.</item>
+    </plurals>
     <string name="sheet_filter_title">Filter Tasks</string>
     <string name="sheet_filter_subtitle">Narrow down cards by priority or tag</string>
     <string name="filter_section_priority">Priority</string>
@@ -72,7 +75,10 @@
     <string name="settings_dynamic_color_desc">Match colors to your device wallpaper</string>
     <string name="settings_dynamic_color_unavailable">Requires Android 12 or higher</string>
     <string name="settings_manage_columns_title">Manage columns</string>
-    <string name="settings_manage_columns_desc">%1$d workflow stages configured</string>
+    <plurals name="settings_manage_columns_desc">
+        <item quantity="one">%1$d workflow stage configured</item>
+        <item quantity="other">%1$d workflow stages configured</item>
+    </plurals>
     <string name="columns_screen_title">Manage Columns</string>
     <string name="columns_add_section_title">Add a new stage</string>
     <string name="columns_list_section_title">Current stages</string>
@@ -100,13 +106,18 @@
     <string name="snackbar_moved_done_format">Moved \"%1$s\" to %2$s</string>
     <string name="snackbar_deleted_task_format">Deleted \"%1$s\"</string>
     <string name="columns_stage_count_format">%1$d / %2$d</string>
-    <string name="columns_max_stages_helper">Maximum of %1$d workflow stages reached</string>
+    <plurals name="columns_max_stages_helper">
+        <item quantity="one">Maximum of %1$d workflow stage reached</item>
+        <item quantity="other">Maximum of %1$d workflow stages reached</item>
+    </plurals>
     <string name="columns_done_stage_badge">Done stage</string>
     <string name="columns_done_stage_footnote">The bottom stage automatically acts as your completion stage—tasks moved there are marked done.</string>
     <string name="status_completed">Completed</string>
     <string name="indicator_notes">Notes</string>
-    <string name="indicator_tag_single">1 tag</string>
-    <string name="indicator_tags_plural">%1$d tags</string>
+    <plurals name="indicator_tags">
+        <item quantity="one">%1$d tag</item>
+        <item quantity="other">%1$d tags</item>
+    </plurals>
     <string name="settings_section_experience">Experience</string>
     <string name="settings_card_density_title">Card density</string>
     <string name="settings_density_cozy">Cozy</string>
@@ -122,8 +133,8 @@
     <string name="settings_export_desc">Save local backup</string>
     <string name="backup_export_headline">Back up your board</string>
     <string name="backup_export_body">Save a portable JSON snapshot of all your workflow stages, tasks, checklists, and tags.</string>
-    <string name="backup_export_summary_pill">%1$d stages • %2$d tasks ready</string>
-    <string name="backup_export_explainer_title">100% offline &amp; private</string>
+    <string name="backup_export_summary_pill">%1$s • %2$s ready</string>
+    <string name="backup_export_explainer_title" formatted="false">100% offline &amp; private</string>
     <string name="backup_export_explainer_body">Your backup is saved directly to the folder you choose on this device—nothing is uploaded to the cloud.</string>
     <string name="backup_export_cta">Export JSON backup</string>
     <string name="backup_export_success">Backup saved successfully</string>
@@ -135,12 +146,12 @@
     <string name="backup_import_cta">Choose JSON file</string>
     <string name="backup_import_cta_another">Choose another file</string>
     <string name="backup_import_preview_title">Backup ready to restore</string>
-    <string name="backup_import_preview_full_counts">%1$d stages • %2$d tasks • %3$d subtasks</string>
+    <string name="backup_import_preview_full_counts">%1$s • %2$s • %3$s</string>
     <string name="backup_import_exported_at_format">Exported %1$s</string>
-    <string name="backup_import_replace_warning">This will replace your current %1$d stages and %2$d tasks</string>
+    <string name="backup_import_replace_warning">This will replace your current %1$s and %2$s</string>
     <string name="backup_import_confirm_cta">Confirm &amp; Restore</string>
     <string name="backup_import_hold_dialog_title">Replace current board?</string>
-    <string name="backup_import_hold_dialog_body">Restoring will permanently overwrite your current %1$d stages and %2$d tasks with this backup.</string>
+    <string name="backup_import_hold_dialog_body">Restoring will permanently overwrite your current %1$s and %2$s with this backup.</string>
     <string name="backup_import_hold_button">Hold to Restore</string>
     <string name="backup_import_holding_button">Keep holding…</string>
     <string name="backup_import_success">Board restored successfully</string>
@@ -185,8 +196,8 @@
     <string name="effort_points_format">%1$dp</string>
     <string name="effort_guide_caption">1p ≈ 15–30m • 2p ≈ 1–2h • 3p ≈ half-day • 5p+ ≈ big task</string>
     <string name="pulse_sheet_title">Board Pulse</string>
-    <string name="pulse_subtitle_with_points">%1$d tasks • %2$dp across %3$d stages</string>
-    <string name="pulse_subtitle_no_points">%1$d tasks across %2$d stages</string>
+    <string name="pulse_subtitle_with_points">%1$s • %2$dp across %3$s</string>
+    <string name="pulse_subtitle_no_points">%1$s across %2$s</string>
     <string name="pulse_metric_active">Active</string>
     <string name="pulse_metric_done">Done</string>
     <string name="pulse_metric_overdue">Overdue</string>
@@ -208,13 +219,19 @@
     <string name="action_sweep">Sweep</string>
     <string name="cd_workspace_hub">Open workspace hub</string>
     <string name="hub_hero_title">Traylane Workspace</string>
-    <string name="hub_hero_telemetry">%1$d active • %2$dp across %3$d stages</string>
+    <plurals name="hub_hero_telemetry">
+        <item quantity="one">%1$d active • %2$dp across %3$d stage</item>
+        <item quantity="other">%1$d active • %2$dp across %3$d stages</item>
+    </plurals>
     <string name="hub_pulse_summary">%1$d active • %2$d done</string>
     <string name="hub_filter_title">Filter Tasks</string>
     <string name="hub_filter_all">All tasks</string>
     <string name="hub_filter_active_count">%1$d active</string>
     <string name="hub_manage_columns_title">Manage Columns</string>
-    <string name="hub_manage_columns_stages">%1$d stages</string>
+    <plurals name="hub_manage_columns_stages">
+        <item quantity="one">%1$d stage</item>
+        <item quantity="other">%1$d stages</item>
+    </plurals>
     <string name="hub_settings_subtitle">Theme, density, haptics &amp; more</string>
     <string name="cd_drag_stage">Drag to reorder %1$s</string>
     <string name="a11y_move_stage_up">Move up</string>
@@ -225,9 +242,18 @@
     <string name="columns_wip_off">Off</string>
     <string name="columns_wip_helper">Shows a gentle warning if tasks in this stage exceed the limit.</string>
     <string name="columns_count_with_wip">%1$d/%2$d</string>
-    <string name="stage_summary_tasks_with_wip">%1$d/%2$d tasks</string>
-    <string name="stage_summary_tasks_with_wip_and_points">%1$d/%2$d tasks • %3$dp</string>
-    <string name="wip_capacity_banner">%1$s is over WIP limit (%2$d of %3$d tasks)</string>
+    <plurals name="stage_summary_tasks_with_wip">
+        <item quantity="one">%1$d/%2$d task</item>
+        <item quantity="other">%1$d/%2$d tasks</item>
+    </plurals>
+    <plurals name="stage_summary_tasks_with_wip_and_points">
+        <item quantity="one">%1$d/%2$d task • %3$dp</item>
+        <item quantity="other">%1$d/%2$d tasks • %3$dp</item>
+    </plurals>
+    <plurals name="wip_capacity_banner">
+        <item quantity="one">%1$s is over WIP limit (%2$d of %3$d task)</item>
+        <item quantity="other">%1$s is over WIP limit (%2$d of %3$d tasks)</item>
+    </plurals>
     <string name="pulse_legend_wip_count">%1$s: %2$d/%3$d</string>
     <string name="pulse_legend_wip_count_points">%1$s: %2$d/%3$d • %4$dp</string>
     <string name="pulse_over_wip_badge">Over WIP</string>
@@ -240,7 +266,10 @@
     <string name="filter_section_sort">Sort order</string>
     <string name="sort_order_manual">Manual Order</string>
     <string name="sort_order_due_date">Due Date First</string>
-    <string name="snackbar_swept_to_archive">Swept %1$d tasks to Archive</string>
+    <plurals name="snackbar_swept_to_archive">
+        <item quantity="one">Swept %1$d task to Archive</item>
+        <item quantity="other">Swept %1$d tasks to Archive</item>
+    </plurals>
     <string name="archive_title">Archive</string>
     <string name="archive_count_badge">%1$d archived</string>
     <string name="settings_archive_desc">View, restore, or permanently clear swept tasks</string>
@@ -256,7 +285,10 @@
     <string name="archive_empty_search_subtitle">Try searching a different title, note, or #tag.</string>
     <string name="archive_restored_snackbar">Restored \"%1$s\" to %2$s</string>
     <string name="archive_hold_empty_title">Empty entire archive?</string>
-    <string name="archive_hold_empty_body">This will permanently delete all %1$d archived tasks. This cannot be undone.</string>
+    <plurals name="archive_hold_empty_body">
+        <item quantity="one">This will permanently delete %1$d archived task. This cannot be undone.</item>
+        <item quantity="other">This will permanently delete all %1$d archived tasks. This cannot be undone.</item>
+    </plurals>
     <string name="archive_hold_empty_button">Hold to Empty</string>
     <string name="archive_holding_empty_button">Keep holding…</string>
     <string name="onboarding_skip">Skip</string>
@@ -306,5 +338,13 @@
     <plurals name="search_result_count">
         <item quantity="one">%1$d matching task</item>
         <item quantity="other">%1$d matching tasks</item>
+    </plurals>
+    <plurals name="stage_count">
+        <item quantity="one">%1$d stage</item>
+        <item quantity="other">%1$d stages</item>
+    </plurals>
+    <plurals name="subtask_count">
+        <item quantity="one">%1$d subtask</item>
+        <item quantity="other">%1$d subtasks</item>
     </plurals>
 </resources>

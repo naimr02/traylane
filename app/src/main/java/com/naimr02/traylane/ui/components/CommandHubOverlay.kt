@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -202,8 +203,9 @@ fun CommandHubOverlay(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = stringResource(
-                                        R.string.hub_hero_telemetry,
+                                    text = pluralStringResource(
+                                        R.plurals.hub_hero_telemetry,
+                                        columns.size,
                                         activeTasksCount,
                                         activePoints,
                                         columns.size,
@@ -308,8 +310,9 @@ fun CommandHubOverlay(
                         iconFg = MaterialTheme.colorScheme.onSecondaryContainer,
                         badgeShape = hubBadgeShape(),
                         title = stringResource(R.string.hub_manage_columns_title),
-                        trailingLabel = stringResource(
-                            R.string.hub_manage_columns_stages,
+                        trailingLabel = pluralStringResource(
+                            R.plurals.hub_manage_columns_stages,
+                            columns.size,
                             columns.size,
                         ),
                         trailingBg = MaterialTheme.colorScheme.surfaceContainerHigh,

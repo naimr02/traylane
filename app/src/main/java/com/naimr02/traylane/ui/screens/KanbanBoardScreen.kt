@@ -402,7 +402,7 @@ fun KanbanBoardScreen(
                     nonce = undo.nonce,
                 )
                 is UndoEvent.TasksSwept -> ExpressiveToast(
-                    message = stringResource(R.string.snackbar_swept_to_archive, undo.tasks.size),
+                    message = pluralStringResource(R.plurals.snackbar_swept_to_archive, undo.tasks.size, undo.tasks.size),
                     kind = ExpressiveToastKind.Destructive,
                     actionLabel = undoLabel,
                     onAction = { viewModel.undoEvent(undo) },
@@ -1159,14 +1159,16 @@ private fun ExpressiveStageSelectorBar(
             val isOverWip = wipLimit != null && totalCount > wipLimit
 
             val counterText = when {
-                selected && wipLimit != null && totalPoints > 0 -> stringResource(
-                    R.string.stage_summary_tasks_with_wip_and_points,
+                selected && wipLimit != null && totalPoints > 0 -> pluralStringResource(
+                    R.plurals.stage_summary_tasks_with_wip_and_points,
+                    wipLimit,
                     totalCount,
                     wipLimit,
                     totalPoints,
                 )
-                selected && wipLimit != null -> stringResource(
-                    R.string.stage_summary_tasks_with_wip,
+                selected && wipLimit != null -> pluralStringResource(
+                    R.plurals.stage_summary_tasks_with_wip,
+                    wipLimit,
                     totalCount,
                     wipLimit,
                 )
