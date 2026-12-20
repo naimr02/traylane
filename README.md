@@ -7,6 +7,7 @@
 An offline-first Kanban board for Android, built with Kotlin, Jetpack Compose (Material 3 Expressive) and Room. No accounts, no cloud, and no permissions at all.
 
 [![GitHub release](https://img.shields.io/github/v/release/naimr02/traylane?label=release&sort=semver)](https://github.com/naimr02/traylane/releases)
+[![CI](https://github.com/naimr02/traylane/actions/workflows/ci.yml/badge.svg)](https://github.com/naimr02/traylane/actions/workflows/ci.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 ## Screenshots
@@ -39,8 +40,8 @@ Two builds are published:
 
 | Build | Package ID | Notes |
 | --- | --- | --- |
-| **STABLE** | `com.naimr02.traylane` | Release builds, minified and signed |
-| **BETA** | `com.naimr02.traylane.beta` | Debug builds for testing new work |
+| **STABLE** | `com.naimr02.traylane` | Signed release APKs on [GitHub Releases](https://github.com/naimr02/traylane/releases) |
+| **BETA** | `com.naimr02.traylane.beta` | Automated debug builds under [GitHub Actions](https://github.com/naimr02/traylane/actions) (GitHub login required) |
 
 Because STABLE and BETA use separate package IDs, they can be installed side by side on the same device. Neither one overwrites the data of the other.
 
@@ -53,7 +54,7 @@ cd traylane
 
 Requirements:
 
-- Android Studio, or a JDK 17 or newer (the JDK that ships with Android Studio in its `jbr` folder works fine)
+- Android Studio (using its bundled `jbr` JDK), or JDK 25 (Temurin)
 - Android SDK with the platform matching `compileSdk` 37
 
 Debug build:
