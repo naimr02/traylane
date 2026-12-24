@@ -5,20 +5,20 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 // ============================================================================
-// Material 3 Expressive Custom Fallback Palette — Warm Editorial Terracotta,
-// Deep Ocean Slate, and Sunlit Ochre with full tonal surface hierarchy.
+// Material 3 Expressive Custom Fallback Palette — Vivid Blue, Slate Blue,
+// and Amber with a cool-tinted tonal surface hierarchy.
 // ============================================================================
 
 // Light Scheme
-val md_theme_light_primary = Color(0xFFB83B1D)
+val md_theme_light_primary = Color(0xFF0A53C7)
 val md_theme_light_onPrimary = Color(0xFFFFFFFF)
-val md_theme_light_primaryContainer = Color(0xFFFFDBD1)
-val md_theme_light_onPrimaryContainer = Color(0xFF3E0800)
+val md_theme_light_primaryContainer = Color(0xFFD6E3FF)
+val md_theme_light_onPrimaryContainer = Color(0xFF00429C)
 
-val md_theme_light_secondary = Color(0xFF235D6E)
+val md_theme_light_secondary = Color(0xFF4C5F7C)
 val md_theme_light_onSecondary = Color(0xFFFFFFFF)
-val md_theme_light_secondaryContainer = Color(0xFFC5E8F5)
-val md_theme_light_onSecondaryContainer = Color(0xFF001F27)
+val md_theme_light_secondaryContainer = Color(0xFFD3E3FD)
+val md_theme_light_onSecondaryContainer = Color(0xFF344763)
 
 val md_theme_light_tertiary = Color(0xFF835500)
 val md_theme_light_onTertiary = Color(0xFFFFFFFF)
@@ -30,34 +30,36 @@ val md_theme_light_onError = Color(0xFFFFFFFF)
 val md_theme_light_errorContainer = Color(0xFFFFDAD6)
 val md_theme_light_onErrorContainer = Color(0xFF410002)
 
-val md_theme_light_background = Color(0xFFEFDCD3)
-val md_theme_light_onBackground = Color(0xFF231917)
-val md_theme_light_surface = Color(0xFFEFDCD3)
-val md_theme_light_onSurface = Color(0xFF231917)
-val md_theme_light_surfaceVariant = Color(0xFFEDD7CE)
-val md_theme_light_onSurfaceVariant = Color(0xFF53433E)
-val md_theme_light_outline = Color(0xFF85736E)
-val md_theme_light_outlineVariant = Color(0xFFD8C2BC)
-val md_theme_light_inverseSurface = Color(0xFF362B28)
-val md_theme_light_inverseOnSurface = Color(0xFFFFEDE8)
-val md_theme_light_inversePrimary = Color(0xFFFFB5A0)
+val md_theme_light_background = Color(0xFFDEE4F3)
+val md_theme_light_onBackground = Color(0xFF191C22)
+val md_theme_light_surface = Color(0xFFDEE4F3)
+val md_theme_light_onSurface = Color(0xFF191C22)
+val md_theme_light_surfaceVariant = Color(0xFFDDE3F0)
+val md_theme_light_onSurfaceVariant = Color(0xFF42474F)
+val md_theme_light_outline = Color(0xFF727780)
+val md_theme_light_outlineVariant = Color(0xFFC2C7D2)
+val md_theme_light_inverseSurface = Color(0xFF2E3038)
+val md_theme_light_inverseOnSurface = Color(0xFFEFF0F9)
+val md_theme_light_inversePrimary = Color(0xFFACC7FF)
 
-val md_theme_light_surfaceContainerLowest = Color(0xFFFFFBF9)
-val md_theme_light_surfaceContainerLow = Color(0xFFF8ECE6)
-val md_theme_light_surfaceContainer = Color(0xFFEFDCD3)
-val md_theme_light_surfaceContainerHigh = Color(0xFFE6CFC5)
-val md_theme_light_surfaceContainerHighest = Color(0xFFDDC3B7)
+val md_theme_light_surfaceDim = Color(0xFFCBD3E5)
+val md_theme_light_surfaceBright = Color(0xFFF8F9FF)
+val md_theme_light_surfaceContainerLowest = Color(0xFFFEFEFF)
+val md_theme_light_surfaceContainerLow = Color(0xFFECF0FB)
+val md_theme_light_surfaceContainer = Color(0xFFDEE4F3)
+val md_theme_light_surfaceContainerHigh = Color(0xFFD6DDEE)
+val md_theme_light_surfaceContainerHighest = Color(0xFFCCD4E7)
 
 // Dark Scheme
-val md_theme_dark_primary = Color(0xFFFFB5A0)
-val md_theme_dark_onPrimary = Color(0xFF3B0900)
-val md_theme_dark_primaryContainer = Color(0xFF8D2209)
-val md_theme_dark_onPrimaryContainer = Color(0xFFFFDBD1)
+val md_theme_dark_primary = Color(0xFFACC7FF)
+val md_theme_dark_onPrimary = Color(0xFF002F68)
+val md_theme_dark_primaryContainer = Color(0xFF004494)
+val md_theme_dark_onPrimaryContainer = Color(0xFFD7E2FF)
 
-val md_theme_dark_secondary = Color(0xFF92CEE2)
-val md_theme_dark_onSecondary = Color(0xFF003643)
-val md_theme_dark_secondaryContainer = Color(0xFF064C5E)
-val md_theme_dark_onSecondaryContainer = Color(0xFFC5E8F5)
+val md_theme_dark_secondary = Color(0xFFB4C7E9)
+val md_theme_dark_onSecondary = Color(0xFF1E314B)
+val md_theme_dark_secondaryContainer = Color(0xFF354763)
+val md_theme_dark_onSecondaryContainer = Color(0xFFD6E3FF)
 
 val md_theme_dark_tertiary = Color(0xFFFFBA4C)
 val md_theme_dark_onTertiary = Color(0xFF462B00)
@@ -69,23 +71,25 @@ val md_theme_dark_onError = Color(0xFF690005)
 val md_theme_dark_errorContainer = Color(0xFF93000A)
 val md_theme_dark_onErrorContainer = Color(0xFFFFDAD6)
 
-val md_theme_dark_background = Color(0xFF150E0C)
-val md_theme_dark_onBackground = Color(0xFFF2E1DB)
-val md_theme_dark_surface = Color(0xFF150E0C)
-val md_theme_dark_onSurface = Color(0xFFF2E1DB)
-val md_theme_dark_surfaceVariant = Color(0xFF53433E)
-val md_theme_dark_onSurfaceVariant = Color(0xFFD8C2BC)
-val md_theme_dark_outline = Color(0xFFA08D87)
-val md_theme_dark_outlineVariant = Color(0xFF53433E)
-val md_theme_dark_inverseSurface = Color(0xFFF2E1DB)
-val md_theme_dark_inverseOnSurface = Color(0xFF362B28)
-val md_theme_dark_inversePrimary = Color(0xFFB83B1D)
+val md_theme_dark_background = Color(0xFF0E1116)
+val md_theme_dark_onBackground = Color(0xFFE1E2EA)
+val md_theme_dark_surface = Color(0xFF0E1116)
+val md_theme_dark_onSurface = Color(0xFFE1E2EA)
+val md_theme_dark_surfaceVariant = Color(0xFF43474F)
+val md_theme_dark_onSurfaceVariant = Color(0xFFC3C6D0)
+val md_theme_dark_outline = Color(0xFF8D919A)
+val md_theme_dark_outlineVariant = Color(0xFF43474F)
+val md_theme_dark_inverseSurface = Color(0xFFE1E2EA)
+val md_theme_dark_inverseOnSurface = Color(0xFF2E3038)
+val md_theme_dark_inversePrimary = Color(0xFF0A53C7)
 
-val md_theme_dark_surfaceContainerLowest = Color(0xFF100907)
-val md_theme_dark_surfaceContainerLow = Color(0xFF231916)
-val md_theme_dark_surfaceContainer = Color(0xFF1A1210)
-val md_theme_dark_surfaceContainerHigh = Color(0xFF362A26)
-val md_theme_dark_surfaceContainerHighest = Color(0xFF433631)
+val md_theme_dark_surfaceDim = Color(0xFF0E1116)
+val md_theme_dark_surfaceBright = Color(0xFF363B44)
+val md_theme_dark_surfaceContainerLowest = Color(0xFF090C11)
+val md_theme_dark_surfaceContainerLow = Color(0xFF181C23)
+val md_theme_dark_surfaceContainer = Color(0xFF1E2229)
+val md_theme_dark_surfaceContainerHigh = Color(0xFF282D35)
+val md_theme_dark_surfaceContainerHighest = Color(0xFF333841)
 
 // Semantic Expressive Tokens (Done/Success & Priority Contrast Pairs)
 @Immutable
@@ -151,11 +155,11 @@ val LightExpressiveColors = ExpressiveColors(
     priorityLowContainer = Color(0xFFD0EBF5),
     onPriorityLowContainer = Color(0xFF0A3542),
     confettiColors = listOf(
-        Color(0xFFB83B1D),
+        Color(0xFF0A53C7),
         Color(0xFF1E7B48),
         Color(0xFFE09612),
-        Color(0xFF235D6E),
-        Color(0xFFE05A3F),
+        Color(0xFF4C5F7C),
+        Color(0xFF5B8DEF),
     ),
 )
 
@@ -189,11 +193,11 @@ val DarkExpressiveColors = ExpressiveColors(
     priorityLowContainer = Color(0xFF0C4859),
     onPriorityLowContainer = Color(0xFFC5E8F5),
     confettiColors = listOf(
-        Color(0xFFFFB5A0),
+        Color(0xFFACC7FF),
         Color(0xFF6EE09B),
         Color(0xFFFFBA4C),
-        Color(0xFF92CEE2),
-        Color(0xFFFF8A70),
+        Color(0xFFB4C7E9),
+        Color(0xFF7CACF8),
     ),
 )
 

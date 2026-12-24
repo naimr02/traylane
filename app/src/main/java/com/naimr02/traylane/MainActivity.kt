@@ -1,7 +1,6 @@
 package com.naimr02.traylane
 
 import android.graphics.Color as AndroidColor
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -23,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.IntOffset
+import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -108,7 +108,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 val windowBackgroundColor = MaterialTheme.colorScheme.background.toArgb()
                 DisposableEffect(windowBackgroundColor) {
-                    window.setBackgroundDrawable(ColorDrawable(windowBackgroundColor))
+                    window.setBackgroundDrawable(windowBackgroundColor.toDrawable())
                     onDispose {}
                 }
 
@@ -134,7 +134,10 @@ class MainActivity : ComponentActivity() {
                                 enterTransition = { sharedAxisEnter(navSlideSpec, navFadeSpec) },
                                 exitTransition = { sharedAxisExit(navSlideSpec, navFadeSpec) },
                                 popEnterTransition = { sharedAxisPopEnter(navSlideSpec, navFadeSpec) },
-                                popExitTransition = { sharedAxisPopExit(navSlideSpec, navFadeSpec) },
+                                popExitTransition = { sharedAxisPopExit(navSlideSpec, navScaleSpec, navFadeSpec) },
+                                // Predictive back gestures have their own pop transitions; keep them identical.
+                                predictivePopEnterTransition = { sharedAxisPopEnter(navSlideSpec, navFadeSpec) },
+                                predictivePopExitTransition = { sharedAxisPopExit(navSlideSpec, navScaleSpec, navFadeSpec) },
                             ) {
                             composable(
                                 route = ROUTE_ONBOARDING,
@@ -269,7 +272,6 @@ class MainActivity : ComponentActivity() {
 
                     composable(ROUTE_ABOUT) {
                         AboutScreen(
-                            useDynamicColor = uiState.useDynamicColor,
                             onNavigateBack = { navController.popBackStack() },
                         )
                     }

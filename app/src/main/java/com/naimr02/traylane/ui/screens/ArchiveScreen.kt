@@ -69,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -307,7 +308,7 @@ fun ArchiveScreen(
     if (showEmptyConfirmDialog) {
         ExpressiveHoldConfirmDialog(
             title = stringResource(R.string.archive_hold_empty_title),
-            body = stringResource(R.string.archive_hold_empty_body, uiState.totalArchivedCount),
+            body = pluralStringResource(R.plurals.archive_hold_empty_body, uiState.totalArchivedCount, uiState.totalArchivedCount),
             holdButtonLabel = stringResource(R.string.archive_hold_empty_button),
             holdingButtonLabel = stringResource(R.string.archive_holding_empty_button),
             buttonIcon = Icons.Outlined.DeleteSweep,

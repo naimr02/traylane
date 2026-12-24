@@ -84,6 +84,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -347,7 +348,7 @@ fun ManageColumnsScreen(
                             }
                             if (isAtMaxStages) {
                                 Text(
-                                    text = stringResource(R.string.columns_max_stages_helper, MAX_KANBAN_STAGES),
+                                    text = pluralStringResource(R.plurals.columns_max_stages_helper, MAX_KANBAN_STAGES, MAX_KANBAN_STAGES),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier
@@ -700,8 +701,9 @@ fun ManageColumnsScreen(
             title = { Text(stringResource(R.string.confirm_delete_column_title)) },
             text = {
                 Text(
-                    stringResource(
-                        R.string.confirm_delete_column_body,
+                    pluralStringResource(
+                        R.plurals.confirm_delete_column_body,
+                        pending.totalTaskCount,
                         pending.column.title,
                         pending.totalTaskCount,
                     ),

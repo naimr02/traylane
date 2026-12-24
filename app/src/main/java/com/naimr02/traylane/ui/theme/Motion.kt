@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 
@@ -87,8 +88,17 @@ fun sharedAxisPopEnter(spec: FiniteAnimationSpec<IntOffset>, fade: FiniteAnimati
     slideInHorizontally(animationSpec = spec) { fullWidth -> -fullWidth / 8 } +
         fadeIn(animationSpec = fade)
 
-fun sharedAxisPopExit(spec: FiniteAnimationSpec<IntOffset>, fade: FiniteAnimationSpec<Float>): ExitTransition =
+fun sharedAxisPopExit(
+    spec: FiniteAnimationSpec<IntOffset>,
+    scale: FiniteAnimationSpec<Float>,
+    fade: FiniteAnimationSpec<Float>,
+): ExitTransition =
     slideOutHorizontally(animationSpec = spec) { fullWidth -> fullWidth / 8 } +
+        scaleOut(
+            animationSpec = scale,
+            targetScale = 0.9f,
+            transformOrigin = TransformOrigin(pivotFractionX = 0.5f, pivotFractionY = 0.5f),
+        ) +
         fadeOut(animationSpec = fade)
 
 /** Material 3 Expressive fade-through transition for peer / onboarding destinations. */

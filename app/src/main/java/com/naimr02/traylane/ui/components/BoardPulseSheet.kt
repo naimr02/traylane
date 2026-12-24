@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,15 +119,15 @@ fun BoardPulseContent(
                 text = if (pulse.totalPoints > 0) {
                     stringResource(
                         R.string.pulse_subtitle_with_points,
-                        pulse.totalTasks,
+                        pluralStringResource(R.plurals.stage_task_count, pulse.totalTasks, pulse.totalTasks),
                         pulse.totalPoints,
-                        columns.size,
+                        pluralStringResource(R.plurals.stage_count, columns.size, columns.size),
                     )
                 } else {
                     stringResource(
                         R.string.pulse_subtitle_no_points,
-                        pulse.totalTasks,
-                        columns.size,
+                        pluralStringResource(R.plurals.stage_task_count, pulse.totalTasks, pulse.totalTasks),
+                        pluralStringResource(R.plurals.stage_count, columns.size, columns.size),
                     )
                 },
                 style = MaterialTheme.typography.bodyMedium,

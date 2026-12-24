@@ -1,0 +1,6 @@
+Version 1.0.1.
+
+- New default blue Material 3 Expressive theme in light and dark
+- Smoother predictive back gestures across screens, sheets, and overlays
+- Correct singular and plural wording in task and stage counts
+- Updated AndroidX, Compose, Navigation, and Room libraries, with reliability and lint fixes

@@ -1,6 +1,5 @@
 package com.naimr02.traylane.ui.components
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,6 +54,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,9 +86,8 @@ fun CommandHubOverlay(
     val haptics = rememberTraylaneHaptics()
     val visible = transitionState.targetState
 
-    BackHandler(enabled = visible) {
-        onDismiss()
-    }
+    val backMotion = rememberPredictiveBackMotion()
+    PredictiveBackDismissHandler(enabled = visible, motion = backMotion) { onDismiss() }
 
     val activeTasksCount = boardPulse.activeCount
     val activePoints = boardPulse.activePoints
@@ -140,7 +139,8 @@ fun CommandHubOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(start = 16.dp, end = 16.dp, top = 72.dp, bottom = 16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 72.dp, bottom = 16.dp)
+                .predictiveBackTransform(backMotion),
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -203,8 +203,9 @@ fun CommandHubOverlay(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = stringResource(
-                                        R.string.hub_hero_telemetry,
+                                    text = pluralStringResource(
+                                        R.plurals.hub_hero_telemetry,
+                                        columns.size,
                                         activeTasksCount,
                                         activePoints,
                                         columns.size,
@@ -309,8 +310,9 @@ fun CommandHubOverlay(
                         iconFg = MaterialTheme.colorScheme.onSecondaryContainer,
                         badgeShape = hubBadgeShape(),
                         title = stringResource(R.string.hub_manage_columns_title),
-                        trailingLabel = stringResource(
-                            R.string.hub_manage_columns_stages,
+                        trailingLabel = pluralStringResource(
+                            R.plurals.hub_manage_columns_stages,
+                            columns.size,
                             columns.size,
                         ),
                         trailingBg = MaterialTheme.colorScheme.surfaceContainerHigh,

@@ -59,8 +59,8 @@ const val COLUMN_COLOR_PRESET_COUNT = 10
 fun columnColorNameRes(accentIndex: Int): Int {
     val normalized = ((accentIndex % COLUMN_COLOR_PRESET_COUNT) + COLUMN_COLOR_PRESET_COUNT) % COLUMN_COLOR_PRESET_COUNT
     return when (normalized) {
-        0 -> R.string.stage_color_terracotta
-        1 -> R.string.stage_color_ocean_blue
+        0 -> R.string.stage_color_blue
+        1 -> R.string.stage_color_slate_blue
         2 -> R.string.stage_color_amber
         3 -> R.string.stage_color_forest_green
         4 -> R.string.stage_color_crimson
@@ -124,6 +124,7 @@ fun KanbanColumnCard(
     showHeader: Boolean,
     hasActiveFilters: Boolean,
     recentlyMovedTaskId: Long?,
+    modifier: Modifier = Modifier,
     dueUrgencies: DueUrgencyLookup = DueUrgencyLookup(),
     cardDensity: CardDensity = CardDensity.COZY,
     onAddTaskInColumn: () -> Unit,
@@ -133,7 +134,6 @@ fun KanbanColumnCard(
     onMoveTaskRight: (TaskEntity) -> Unit,
     onClearFilters: () -> Unit,
     onSweepCompleted: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     val column = columnWithTasks.column
     val tasks = columnWithTasks.tasks
@@ -179,14 +179,16 @@ fun KanbanColumnCard(
 
                     val totalEffort = columnWithTasks.totalEffortPoints
                     val summaryText = when {
-                        wipLimit != null && totalEffort > 0 -> stringResource(
-                            R.string.stage_summary_tasks_with_wip_and_points,
+                        wipLimit != null && totalEffort > 0 -> pluralStringResource(
+                            R.plurals.stage_summary_tasks_with_wip_and_points,
+                            wipLimit,
                             columnWithTasks.totalTaskCount,
                             wipLimit,
                             totalEffort,
                         )
-                        wipLimit != null -> stringResource(
-                            R.string.stage_summary_tasks_with_wip,
+                        wipLimit != null -> pluralStringResource(
+                            R.plurals.stage_summary_tasks_with_wip,
+                            wipLimit,
                             columnWithTasks.totalTaskCount,
                             wipLimit,
                         )
@@ -291,8 +293,9 @@ fun KanbanColumnCard(
                                         modifier = Modifier.size(16.dp),
                                     )
                                     Text(
-                                        text = stringResource(
-                                            R.string.wip_capacity_banner,
+                                        text = pluralStringResource(
+                                            R.plurals.wip_capacity_banner,
+                                            wipLimit,
                                             column.title,
                                             columnWithTasks.totalTaskCount,
                                             wipLimit,

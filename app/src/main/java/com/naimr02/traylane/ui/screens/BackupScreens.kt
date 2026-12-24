@@ -72,11 +72,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.naimr02.traylane.R
+import com.naimr02.traylane.data.BackupParseError
 import com.naimr02.traylane.data.BackupParseResult
 import com.naimr02.traylane.data.BoardBackupPreview
 import com.naimr02.traylane.ui.components.ExpressiveHoldConfirmDialog
@@ -279,7 +281,11 @@ fun ExportBackupScreen(
                     modifier = Modifier.testTag("export_summary_pill"),
                 ) {
                     Text(
-                        text = stringResource(R.string.backup_export_summary_pill, columnCount, taskCount),
+                        text = stringResource(
+                            R.string.backup_export_summary_pill,
+                            pluralStringResource(R.plurals.stage_count, columnCount, columnCount),
+                            pluralStringResource(R.plurals.stage_task_count, taskCount, taskCount),
+                        ),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
                     )
@@ -378,7 +384,7 @@ fun ImportBackupScreen(
                             haptics.performLightTap()
                         }
                         is BackupParseResult.Error -> {
-                            errorMessage = parseResult.message
+                            errorMessage = parseResult.error.toUserMessage(context)
                         }
                     }
                 }
@@ -620,9 +626,9 @@ fun ImportBackupScreen(
                                 Text(
                                     text = stringResource(
                                         R.string.backup_import_preview_full_counts,
-                                        parsed.columns.size,
-                                        parsed.tasks.size,
-                                        subtasksCount,
+                                        pluralStringResource(R.plurals.stage_count, parsed.columns.size, parsed.columns.size),
+                                        pluralStringResource(R.plurals.stage_task_count, parsed.tasks.size, parsed.tasks.size),
+                                        pluralStringResource(R.plurals.subtask_count, subtasksCount, subtasksCount),
                                     ),
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.primary,
@@ -687,8 +693,8 @@ fun ImportBackupScreen(
                                         Text(
                                             text = stringResource(
                                                 R.string.backup_import_replace_warning,
-                                                currentColumnCount,
-                                                currentTaskCount,
+                                                pluralStringResource(R.plurals.stage_count, currentColumnCount, currentColumnCount),
+                                                pluralStringResource(R.plurals.stage_task_count, currentTaskCount, currentTaskCount),
                                             ),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onErrorContainer,
@@ -739,8 +745,8 @@ fun ImportBackupScreen(
             title = stringResource(R.string.backup_import_hold_dialog_title),
             body = stringResource(
                 R.string.backup_import_hold_dialog_body,
-                currentColumnCount,
-                currentTaskCount,
+                pluralStringResource(R.plurals.stage_count, currentColumnCount, currentColumnCount),
+                pluralStringResource(R.plurals.stage_task_count, currentTaskCount, currentTaskCount),
             ),
             holdButtonLabel = stringResource(R.string.backup_import_hold_button),
             holdingButtonLabel = stringResource(R.string.backup_import_holding_button),
@@ -771,6 +777,19 @@ fun ImportBackupScreen(
     }
 }
 
+internal fun BackupParseError.toUserMessage(context: Context): String = when (this) {
+    BackupParseError.EmptyFile -> context.getString(R.string.backup_error_empty_file)
+    BackupParseError.InvalidJson -> context.getString(R.string.backup_error_invalid_json)
+    BackupParseError.NotTraylaneBackup -> context.getString(R.string.backup_error_not_traylane)
+    is BackupParseError.UnsupportedSchemaVersion ->
+        context.getString(R.string.backup_error_unsupported_version, schemaVersion)
+    BackupParseError.MissingStages -> context.getString(R.string.backup_error_missing_stages)
+    is BackupParseError.TooFewStages -> context.resources.getQuantityString(
+        R.plurals.backup_error_too_few_stages,
+        minimumStages,
+        minimumStages,
+    )
+}
 
 private fun resolveDisplayName(context: Context, uri: Uri): String {
     try {

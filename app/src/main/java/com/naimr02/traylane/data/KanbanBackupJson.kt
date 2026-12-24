@@ -20,7 +20,17 @@ data class BoardBackupPreview(
 
 sealed interface BackupParseResult {
     data class Success(val preview: BoardBackupPreview) : BackupParseResult
-    data class Error(val message: String) : BackupParseResult
+    data class Error(val error: BackupParseError) : BackupParseResult
+}
+
+/** Reasons a backup can be rejected; the UI layer maps each one to a localized message. */
+sealed interface BackupParseError {
+    data object EmptyFile : BackupParseError
+    data object InvalidJson : BackupParseError
+    data object NotTraylaneBackup : BackupParseError
+    data class UnsupportedSchemaVersion(val schemaVersion: Int) : BackupParseError
+    data object MissingStages : BackupParseError
+    data class TooFewStages(val minimumStages: Int) : BackupParseError
 }
 
 object KanbanBackupJson {
@@ -123,7 +133,7 @@ object KanbanBackupJson {
 
     fun decode(rawJson: String): BackupParseResult {
         if (rawJson.isBlank()) {
-            return BackupParseResult.Error("The selected file is empty.")
+            return BackupParseResult.Error(BackupParseError.EmptyFile)
         }
         return BufferedReader(StringReader(rawJson)).use { reader ->
             decodeFromReader(reader)
@@ -137,10 +147,10 @@ object KanbanBackupJson {
             val firstToken = try {
                 json.peek()
             } catch (_: EOFException) {
-                return BackupParseResult.Error("The selected file is empty.")
+                return BackupParseResult.Error(BackupParseError.EmptyFile)
             }
             if (firstToken == JsonToken.END_DOCUMENT) {
-                return BackupParseResult.Error("The selected file is empty.")
+                return BackupParseResult.Error(BackupParseError.EmptyFile)
             }
 
             var appName = ""
@@ -178,16 +188,16 @@ object KanbanBackupJson {
             json.endObject()
 
             if (appName != APP_NAME) {
-                return BackupParseResult.Error("This file isn't a valid Traylane backup.")
+                return BackupParseResult.Error(BackupParseError.NotTraylaneBackup)
             }
             if (schemaVersion < 1 || schemaVersion > SCHEMA_VERSION) {
-                return BackupParseResult.Error("Unsupported backup version ($schemaVersion).")
+                return BackupParseResult.Error(BackupParseError.UnsupportedSchemaVersion(schemaVersion))
             }
             if (!hasColumnsField) {
-                return BackupParseResult.Error("Backup is missing workflow stages.")
+                return BackupParseResult.Error(BackupParseError.MissingStages)
             }
             if (parsedColumns.size < MIN_KANBAN_STAGES) {
-                return BackupParseResult.Error("Backup must contain at least $MIN_KANBAN_STAGES workflow stages.")
+                return BackupParseResult.Error(BackupParseError.TooFewStages(MIN_KANBAN_STAGES))
             }
 
             val boundedColumns = parsedColumns
@@ -229,14 +239,14 @@ object KanbanBackupJson {
             )
         } catch (_: EOFException) {
             if (!startedRootObject) {
-                BackupParseResult.Error("The selected file is empty.")
+                BackupParseResult.Error(BackupParseError.EmptyFile)
             } else {
-                BackupParseResult.Error("Could not parse JSON. Make sure you selected a valid Traylane backup file.")
+                BackupParseResult.Error(BackupParseError.InvalidJson)
             }
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {
-            BackupParseResult.Error("Could not parse JSON. Make sure you selected a valid Traylane backup file.")
+            BackupParseResult.Error(BackupParseError.InvalidJson)
         }
     }
 
