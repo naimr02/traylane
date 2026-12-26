@@ -16,10 +16,12 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.thread
 
 private const val BACKLOG = 16
 private const val DRAIN_TIMEOUT_MILLIS = 500
 private const val MAX_DRAIN_BYTES = 64 * 1024
+private const val ACCEPT_EXIT_TIMEOUT_MILLIS = 1_000L
 
 /**
  * One request per connection. It listens only on the addresses passed to [start], never on the
@@ -35,6 +37,7 @@ class LanHttpServer(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val listeners = CopyOnWriteArrayList<ServerSocket>()
     private val connections: MutableSet<Socket> = ConcurrentHashMap.newKeySet()
+    private val acceptThreads = ArrayList<Thread>()
 
     @Volatile
     private var closed = false
@@ -54,20 +57,34 @@ class LanHttpServer(
             close()
             throw e
         }
-        listeners.forEach { listener -> scope.launch { acceptLoop(listener) } }
+        listeners.forEach { listener ->
+            acceptThreads += thread(name = "web-accept", isDaemon = true) { acceptLoop(listener) }
+        }
         return listeners.first().localPort
     }
 
+    /** No new connection is accepted once this returns. */
     @Synchronized
     override fun close() {
         closed = true
         listeners.forEach { it.closeQuietly() }
+        // On Linux a listener keeps listening until the thread blocked in accept() has left it.
+        awaitAcceptThreads()
         connections.forEach { it.closeQuietly() }
         listeners.clear()
         scope.cancel()
     }
 
-    private fun CoroutineScope.acceptLoop(listener: ServerSocket) {
+    private fun awaitAcceptThreads() {
+        try {
+            acceptThreads.forEach { it.join(ACCEPT_EXIT_TIMEOUT_MILLIS) }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+        acceptThreads.clear()
+    }
+
+    private fun acceptLoop(listener: ServerSocket) {
         while (!listener.isClosed) {
             val socket = try {
                 listener.accept()
@@ -79,7 +96,7 @@ class LanHttpServer(
                 continue
             }
             connections += socket
-            launch { serve(socket) }
+            scope.launch { serve(socket) }
         }
     }
 

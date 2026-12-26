@@ -13,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 import java.net.InetAddress
+import java.net.ServerSocket
 import java.net.Socket
 
 /** Covers request parsing and the socket server over real loopback connections. */
@@ -127,5 +128,19 @@ class WebHttpServerTest {
         first.close()
 
         assertThrows(IOException::class.java) { Socket(loopback, port).close() }
+    }
+
+    @Test
+    fun server_releasesThePortBeforeCloseReturns() {
+        // Repeated because a late release only shows up when the accept thread is slow to wake.
+        repeat(200) {
+            val server = LanHttpServer(handler = { HttpResponse(200) })
+            val port = server.start(listOf(loopback), 0)
+            Thread.sleep(1)
+
+            server.close()
+
+            ServerSocket(port, 1, loopback).close()
+        }
     }
 }
