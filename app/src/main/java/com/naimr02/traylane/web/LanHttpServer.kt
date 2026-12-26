@@ -1,0 +1,138 @@
+package com.naimr02.traylane.web
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.io.BufferedInputStream
+import java.io.Closeable
+import java.io.IOException
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+
+private const val BACKLOG = 16
+private const val DRAIN_TIMEOUT_MILLIS = 500
+private const val MAX_DRAIN_BYTES = 64 * 1024
+
+/**
+ * One request per connection. It listens only on the addresses passed to [start], never on the
+ * wildcard address.
+ */
+class LanHttpServer(
+    private val handler: suspend (HttpRequest) -> HttpResponse,
+    private val isPeerAllowed: (InetAddress) -> Boolean = { true },
+    private val maxConnections: Int = 32,
+    private val readTimeoutMillis: Int = 10_000,
+    private val requestDeadlineMillis: Long = 30_000,
+) : Closeable {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val listeners = CopyOnWriteArrayList<ServerSocket>()
+    private val connections: MutableSet<Socket> = ConcurrentHashMap.newKeySet()
+
+    @Volatile
+    private var closed = false
+
+    /** Binds every address or none, and returns the port of the first listener. */
+    @Synchronized
+    fun start(addresses: List<InetAddress>, port: Int): Int {
+        check(!closed) { "Server is closed" }
+        try {
+            addresses.forEach { address ->
+                val listener = ServerSocket()
+                listeners += listener
+                listener.reuseAddress = true
+                listener.bind(InetSocketAddress(address, port), BACKLOG)
+            }
+        } catch (e: IOException) {
+            close()
+            throw e
+        }
+        listeners.forEach { listener -> scope.launch { acceptLoop(listener) } }
+        return listeners.first().localPort
+    }
+
+    @Synchronized
+    override fun close() {
+        closed = true
+        listeners.forEach { it.closeQuietly() }
+        connections.forEach { it.closeQuietly() }
+        listeners.clear()
+        scope.cancel()
+    }
+
+    private fun CoroutineScope.acceptLoop(listener: ServerSocket) {
+        while (!listener.isClosed) {
+            val socket = try {
+                listener.accept()
+            } catch (_: IOException) {
+                return
+            }
+            if (!isPeerAllowed(socket.inetAddress) || connections.size >= maxConnections) {
+                socket.closeQuietly()
+                continue
+            }
+            connections += socket
+            launch { serve(socket) }
+        }
+    }
+
+    private suspend fun CoroutineScope.serve(socket: Socket) {
+        // The read timeout restarts on every byte, so a second limit covers the whole exchange.
+        val deadline = launch {
+            delay(requestDeadlineMillis)
+            socket.closeQuietly()
+        }
+        try {
+            socket.soTimeout = readTimeoutMillis
+            val input = BufferedInputStream(socket.getInputStream())
+            val response = try {
+                val request = HttpParser.parse(input, socket.inetAddress.hostAddress.orEmpty()) ?: return
+                handler(request)
+            } catch (e: HttpException) {
+                HttpResponse.error(e.status, "bad_request")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                throw e
+            } catch (_: Exception) {
+                HttpResponse.error(500, "server_error")
+            }
+            response.writeTo(socket.getOutputStream())
+            drain(socket, input)
+        } catch (_: IOException) {
+            // The peer went away or was too slow; there is nobody left to answer.
+        } finally {
+            deadline.cancel()
+            connections -= socket
+            socket.closeQuietly()
+        }
+    }
+
+    /** Closing with unread input resets the connection and can lose the response. */
+    private fun drain(socket: Socket, input: BufferedInputStream) {
+        socket.shutdownOutput()
+        socket.soTimeout = DRAIN_TIMEOUT_MILLIS
+        val buffer = ByteArray(4096)
+        var total = 0
+        while (total < MAX_DRAIN_BYTES) {
+            val count = input.read(buffer)
+            if (count == -1) return
+            total += count
+        }
+    }
+
+    private fun Closeable.closeQuietly() {
+        try {
+            close()
+        } catch (_: IOException) {
+            // Already closed.
+        }
+    }
+}

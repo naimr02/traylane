@@ -4,7 +4,7 @@
 
 # Traylane
 
-An offline-first Kanban board for Android, built with Kotlin, Jetpack Compose (Material 3 Expressive) and Room. No accounts, no cloud, and no permissions at all.
+An offline-first Kanban board for Android, built with Kotlin, Jetpack Compose (Material 3 Expressive) and Room. No accounts and no cloud. Network permissions serve one optional feature, [Web access](#web-access), which is off until you start it.
 
 [![GitHub release](https://img.shields.io/github/v/release/naimr02/traylane?label=release&sort=semver)](https://github.com/naimr02/traylane/releases)
 [![CI](https://github.com/naimr02/traylane/actions/workflows/ci.yml/badge.svg)](https://github.com/naimr02/traylane/actions/workflows/ci.yml)
@@ -27,10 +27,35 @@ An offline-first Kanban board for Android, built with Kotlin, Jetpack Compose (M
 - Board Pulse local analytics, so you can spot bottlenecks and task distribution at a glance
 - Adaptive Material 3 Expressive design for phones, foldables and tablets, with light, dark and Android dynamic colors
 - Local JSON backup and restore, with no cloud lock-in
+- Optional Web access: read your board in a browser on the same Wi-Fi
 
-## Privacy & Zero Permissions
+## Privacy
 
-Traylane declares **zero permissions** in its `AndroidManifest.xml`. Not even `INTERNET`. There are no analytics, no crash trackers, no ads and no accounts. Everything you create stays in a local database on your device, and the only way data leaves the app is when you export a backup file yourself.
+Traylane has no accounts, ads, analytics or trackers, and it never contacts a server on the internet. Your boards stay in a database on your device. Data leaves the app only when you export a backup file, or while you have Web access running and a signed-in browser reads your board.
+
+## Web access
+
+Open **Settings > Web access** and tap **Start** to serve a read-only view of your board to a browser on the same Wi-Fi, or on the phone itself.
+
+- The server is off until you tap Start. It never starts on its own.
+- It listens only on the phone's Wi-Fi address and `127.0.0.1`, never on mobile data. **Only localhost** drops the Wi-Fi address.
+- A password is required by default. With it turned off, anyone on the same Wi-Fi can read your board.
+- It stops when you tap Stop in the app or the notification, and when Wi-Fi disconnects (unless **Only localhost** is on). It does not stop on idle yet.
+- **Traffic is plain HTTP and is not encrypted.** Someone able to capture traffic on your network can read your board and password. Use it only on networks you trust.
+
+## Permissions
+
+All seven exist for Web access.
+
+| Permission | Why |
+| --- | --- |
+| `INTERNET` | Android requires it to open any network socket, including a local one |
+| `ACCESS_NETWORK_STATE` | Find the Wi-Fi address and notice when Wi-Fi disconnects |
+| `ACCESS_LOCAL_NETWORK` | Accept connections from your Wi-Fi on Android 17 and later. Asked when you tap Start |
+| `FOREGROUND_SERVICE` | Keep the server running while the app is in the background |
+| `FOREGROUND_SERVICE_CONNECTED_DEVICE` | The foreground service type Android requires for this server |
+| `CHANGE_WIFI_MULTICAST_STATE` | Android's condition for using that service type |
+| `POST_NOTIFICATIONS` | Show the notification with its Stop button on Android 13 and later. Optional |
 
 ## Download
 
@@ -79,7 +104,7 @@ Without `key.properties` the release build still runs, it just comes out unsigne
 
 ## Roadmap (v1.1+)
 
-- Optional LAN Web Access: a local-only server you can turn on to open your boards in a browser on the same network. When this lands, the `INTERNET` permission will be added strictly for local network access, and it stays optional and off by default.
+- Web access: editing from the browser, live updates, a `.local` address and automatic stop when idle.
 - Smaller quality-of-life items are tracked in the issue tracker.
 
 ## License

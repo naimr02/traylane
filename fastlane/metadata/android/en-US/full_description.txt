@@ -10,7 +10,10 @@ Features:
 - Board Pulse local analytics showing stage distribution and workload
 - Adaptive Material 3 Expressive layout for phones, foldables, and tablets, with light, dark, and Android dynamic colors
 - Local JSON backup and restore so you keep full ownership of your data
+- Optional Web access: read your board in a browser on the same Wi-Fi
 
 Privacy:
 
-Traylane requests zero permissions. It does not ask for internet access, storage, or anything else. The app contains no ads, no analytics, and no trackers. All boards, cards, and settings are stored locally on your device, and they leave only if you export a backup and share it yourself.
+Traylane has no accounts, ads, analytics or trackers, and it never contacts a server on the internet. All boards, cards, and settings are stored on your device. They leave only if you export a backup and share it yourself, or while Web access is running.
+
+Network permissions serve Web access alone. The server is off until you tap Start and stops when you leave Wi-Fi. Traffic is not encrypted, so use it only on networks you trust.

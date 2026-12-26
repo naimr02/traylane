@@ -43,7 +43,7 @@ import com.naimr02.traylane.ui.screens.KanbanBoardScreen
 import com.naimr02.traylane.ui.screens.ManageColumnsScreen
 import com.naimr02.traylane.ui.screens.OnboardingScreen
 import com.naimr02.traylane.ui.screens.SettingsScreen
-import com.naimr02.traylane.ui.screens.WebServerScreen
+import com.naimr02.traylane.ui.screens.WebServerRoute
 import com.naimr02.traylane.ui.theme.TraylaneTheme
 import com.naimr02.traylane.ui.theme.fadeThroughEnter
 import com.naimr02.traylane.ui.theme.fadeThroughExit
@@ -53,6 +53,8 @@ import com.naimr02.traylane.ui.theme.sharedAxisPopEnter
 import com.naimr02.traylane.ui.theme.sharedAxisPopExit
 import com.naimr02.traylane.ui.theme.LocalHapticsEnabled
 import com.naimr02.traylane.web.WEB_ACCESS_ENABLED
+import com.naimr02.traylane.web.WebServerController
+import com.naimr02.traylane.web.WebServerStatus
 
 const val ROUTE_ONBOARDING = "onboarding"
 const val ROUTE_BOARD = "board"
@@ -189,6 +191,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     composable(ROUTE_SETTINGS) {
+                        val webStatus by WebServerController.status.collectAsStateWithLifecycle()
                         SettingsScreen(
                             themeMode = uiState.themeMode,
                             useDynamicColor = uiState.useDynamicColor,
@@ -238,26 +241,20 @@ class MainActivity : ComponentActivity() {
                             } else {
                                 null
                             },
+                            webAccessAddress = (webStatus as? WebServerStatus.Running)
+                                ?.let { it.lanUrl ?: it.localhostUrl },
                         )
                     }
 
                     composable(ROUTE_WEB_SERVER) {
                         val webServerViewModel: WebServerViewModel = viewModel(
-                            factory = WebServerViewModel.provideFactory(webServerPreferences),
+                            factory = WebServerViewModel.provideFactory(
+                                webServerPreferences,
+                                WebServerController.status,
+                            ),
                         )
-                        val webSettings by webServerViewModel.settings.collectAsStateWithLifecycle()
-                        val webStatus by webServerViewModel.status.collectAsStateWithLifecycle()
-                        WebServerScreen(
-                            settings = webSettings,
-                            status = webStatus,
-                            onPortChange = webServerViewModel::setPort,
-                            onLocalhostOnlyChange = webServerViewModel::setLocalhostOnly,
-                            onAuthEnabledChange = webServerViewModel::setAuthEnabled,
-                            onPasswordChange = webServerViewModel::setPassword,
-                            onRegeneratePassword = webServerViewModel::regeneratePassword,
-                            onAccessModeChange = webServerViewModel::setAccessMode,
-                            onStart = {},
-                            onStop = {},
+                        WebServerRoute(
+                            viewModel = webServerViewModel,
                             onNavigateBack = { navController.popBackStack() },
                         )
                     }

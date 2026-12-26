@@ -1,0 +1,243 @@
+package com.naimr02.traylane.web
+
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.os.Build
+import android.os.IBinder
+import android.os.SystemClock
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import com.naimr02.traylane.R
+import com.naimr02.traylane.data.KanbanRepository
+import com.naimr02.traylane.data.TraylaneDatabase
+import com.naimr02.traylane.data.WebServerPreferences
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.net.BindException
+import java.net.InetAddress
+
+private const val CHANNEL_ID = "web_access"
+private const val NOTIFICATION_ID = 1
+private const val ACTION_STOP = "com.naimr02.traylane.web.STOP"
+private const val WIFI_WAIT_MILLIS = 3_000L
+private const val WIFI_LOSS_GRACE_MILLIS = 10_000L
+private const val STATUS_REFRESH_MILLIS = 5_000L
+
+/** Keeps the server alive while the app is in the background. It is started only by the Start button. */
+class WebServerService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var serveJob: Job? = null
+    private var notificationText: String? = null
+
+    @Volatile
+    private var server: LanHttpServer? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            shutDown(WebServerStatus.Stopped)
+        } else if (enterForeground() && serveJob == null) {
+            serveJob = scope.launch { serve() }
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        serveJob?.cancel()
+        server?.close()
+        scope.cancel()
+        if (WebServerController.status.value is WebServerStatus.Running) {
+            WebServerController.publish(WebServerStatus.Stopped)
+        }
+        super.onDestroy()
+    }
+
+    private suspend fun serve() {
+        try {
+            runServer()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: BindException) {
+            finish(WebServerError.PORT_IN_USE)
+        } catch (_: Exception) {
+            finish(WebServerError.START_FAILED)
+        }
+    }
+
+    private suspend fun runServer(): Unit = coroutineScope {
+        val preferences = WebServerPreferences(applicationContext)
+        val initial = preferences.load()
+
+        var wifiFlow: StateFlow<List<WifiAddress>>? = null
+        var wifi: WifiAddress? = null
+        if (!initial.localhostOnly) {
+            val flow = wifiAddresses(getSystemService(ConnectivityManager::class.java))
+                .stateIn(this, SharingStarted.Eagerly, emptyList())
+            wifiFlow = flow
+            wifi = withTimeoutOrNull(WIFI_WAIT_MILLIS) { flow.first { it.isNotEmpty() } }?.firstOrNull()
+            if (wifi == null) {
+                finish(WebServerError.NO_WIFI)
+                return@coroutineScope
+            }
+        }
+
+        val port = initial.port
+        val lanHost = wifi?.address?.hostAddress
+        val clients = ClientTracker(SystemClock::elapsedRealtime)
+        val router = createRouter(
+            preferences = preferences,
+            allowedHosts = setOfNotNull(lanHost?.let { "$it:$port" }, "127.0.0.1:$port", "localhost:$port"),
+            clients = clients,
+        )
+        val subnet = wifi
+        val httpServer = LanHttpServer(
+            handler = router::handle,
+            isPeerAllowed = { peer -> peer.isLoopbackAddress || subnet?.contains(peer) == true },
+        )
+        server = httpServer
+        // Cancellation can land while the sockets are being bound, so closing cannot rely on onDestroy.
+        try {
+            val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+            httpServer.start(listOfNotNull(subnet?.address, loopback), port)
+
+            val running = WebServerStatus.Running(
+                lanUrl = lanHost?.let { "http://$it:$port" },
+                localhostUrl = "http://127.0.0.1:$port",
+                mdnsUrl = null,
+                clientCount = 0,
+            )
+            withContext(Dispatchers.Main.immediate) {
+                WebServerController.publish(running)
+                notificationText = running.lanUrl ?: running.localhostUrl
+                enterForeground()
+            }
+
+            launch(Dispatchers.Main.immediate) {
+                while (true) {
+                    delay(STATUS_REFRESH_MILLIS)
+                    WebServerController.publish(running.copy(clientCount = clients.count()))
+                }
+            }
+
+            val addresses = wifiFlow
+            if (addresses != null && subnet != null) {
+                addresses.awaitLoss(subnet.address, WIFI_LOSS_GRACE_MILLIS)
+                finish(WebServerError.WIFI_LOST)
+            } else {
+                awaitCancellation()
+            }
+        } finally {
+            httpServer.close()
+        }
+    }
+
+    private fun createRouter(
+        preferences: WebServerPreferences,
+        allowedHosts: Set<String>,
+        clients: ClientTracker,
+    ): WebRouter {
+        val database = TraylaneDatabase.getInstance(applicationContext)
+        val repository = KanbanRepository(database.columnDao(), database.taskDao())
+        return WebRouter(
+            settings = preferences::load,
+            allowedHosts = allowedHosts,
+            boardJson = { authRequired ->
+                BoardJson.encode(repository.columns.first(), repository.tasks.first(), authRequired)
+            },
+            asset = ::readAsset,
+            sessions = SessionStore(),
+            rateLimiter = LoginRateLimiter(SystemClock::elapsedRealtime),
+            clients = clients,
+        )
+    }
+
+    private fun readAsset(path: String): ByteArray {
+        val font = when (path) {
+            "/fonts/display.ttf" -> R.font.bricolage_grotesque
+            "/fonts/body.ttf" -> R.font.plus_jakarta_sans
+            "/fonts/mono.ttf" -> R.font.jetbrains_mono
+            else -> null
+        }
+        val stream = if (font != null) resources.openRawResource(font) else assets.open("web$path")
+        return stream.use { it.readBytes() }
+    }
+
+    private suspend fun finish(error: WebServerError) = withContext(Dispatchers.Main.immediate) {
+        shutDown(WebServerStatus.Failed(error))
+    }
+
+    private fun shutDown(status: WebServerStatus) {
+        serveJob?.cancel()
+        serveJob = null
+        server?.close()
+        server = null
+        notificationText = null
+        WebServerController.publish(status)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    /** Posts or refreshes the ongoing notification. Returns false if Android refuses. */
+    private fun enterForeground(): Boolean {
+        NotificationManagerCompat.from(this).createNotificationChannel(
+            NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
+                .setName(getString(R.string.web_server_notification_channel))
+                .build(),
+        )
+        val stop = PendingIntent.getService(
+            this,
+            0,
+            Intent(this, WebServerService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val open = packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
+            PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE)
+        }
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_web_access)
+            .setContentTitle(getString(R.string.web_server_notification_title))
+            .setContentText(notificationText ?: getString(R.string.web_server_notification_starting))
+            .setContentIntent(open)
+            .addAction(0, getString(R.string.web_server_stop), stop)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        } else {
+            0
+        }
+        return try {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
+            true
+        } catch (_: IllegalStateException) {
+            shutDown(WebServerStatus.Failed(WebServerError.START_FAILED))
+            false
+        } catch (_: SecurityException) {
+            shutDown(WebServerStatus.Failed(WebServerError.START_FAILED))
+            false
+        }
+    }
+}

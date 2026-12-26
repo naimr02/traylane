@@ -52,11 +52,14 @@ class WebServerViewModel(
     }
 
     companion object {
-        fun provideFactory(preferences: WebServerPreferences): ViewModelProvider.Factory =
+        fun provideFactory(
+            preferences: WebServerPreferences,
+            status: StateFlow<WebServerStatus>,
+        ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    WebServerViewModel(preferences) as T
+                    WebServerViewModel(preferences, status) as T
             }
     }
 }

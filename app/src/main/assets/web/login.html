@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Sign in to Traylane</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js"></script>
+</head>
+<body class="centered">
+  <form class="login" id="login-form">
+    <h1>Traylane</h1>
+    <p>Enter the password shown on your phone under Web access.</p>
+    <label for="password">Password</label>
+    <div class="field">
+      <input type="password" id="password" autocomplete="current-password" required maxlength="64" autofocus>
+      <button type="button" class="button" id="reveal" aria-pressed="false">Show</button>
+    </div>
+    <p class="message" id="message" role="alert"></p>
+    <button type="submit" class="button primary" id="submit">Sign in</button>
+    <button type="button" class="button" id="theme">Theme: auto</button>
+    <noscript><p class="message">This page needs JavaScript.</p></noscript>
+  </form>
+</body>
+</html>
