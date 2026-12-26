@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextFieldLabelScope
 import androidx.compose.runtime.Composable
@@ -114,6 +115,37 @@ val StageTitleInputTransformation: InputTransformation = InputTransformation {
     }
 }
 
+/** Port numbers: digits only, five at most. The valid range is checked by the screen. */
+val PortInputTransformation: InputTransformation = InputTransformation {
+    val current = asCharSequence().toString()
+    val digits = current.filter { it in '0'..'9' }.take(MAX_PORT_DIGITS)
+    if (digits != current) {
+        replace(0, length, digits)
+    }
+}
+
+private const val MAX_PORT_DIGITS = 5
+
+/** Tonal, indicator-free colors shared by Traylane's filled text fields. */
+@Composable
+fun expressiveTextFieldColors(
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+): TextFieldColors = TextFieldDefaults.colors(
+    focusedContainerColor = containerColor,
+    unfocusedContainerColor = containerColor,
+    disabledContainerColor = containerColor.copy(alpha = 0.55f),
+    disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+    disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    disabledIndicatorColor = Color.Transparent,
+    errorIndicatorColor = Color.Transparent,
+    focusedLabelColor = MaterialTheme.colorScheme.primary,
+    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+)
+
 /**
  * Borderless Material 3 Expressive filled tonal text field.
  * Replaces hairline-bordered wireframe inputs with rich tonal depth.
@@ -156,21 +188,7 @@ fun ExpressiveTextField(
         onKeyboardAction = onKeyboardAction,
         inputTransformation = inputTransformation,
         shape = shape,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = containerColor,
-            unfocusedContainerColor = containerColor,
-            disabledContainerColor = containerColor.copy(alpha = 0.55f),
-            disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-            disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-            errorIndicatorColor = Color.Transparent,
-            focusedLabelColor = MaterialTheme.colorScheme.primary,
-            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-        ),
+        colors = expressiveTextFieldColors(containerColor),
     )
 }
 

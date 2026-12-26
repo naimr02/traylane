@@ -347,4 +347,46 @@
         <item quantity="one">%1$d subtask</item>
         <item quantity="other">%1$d subtasks</item>
     </plurals>
+    <string name="settings_web_access_off">Off</string>
+    <string name="web_server_title">Web access</string>
+    <string name="web_server_status_off">Server is off</string>
+    <string name="web_server_status_off_desc">Tap Start to open your board in a browser.</string>
+    <string name="web_server_status_on">Server is running</string>
+    <plurals name="web_server_clients">
+        <item quantity="one">%1$d browser connected</item>
+        <item quantity="other">%1$d browsers connected</item>
+    </plurals>
+    <string name="web_server_address_lan">Wi-Fi</string>
+    <string name="web_server_address_localhost">This phone</string>
+    <string name="web_server_address_mdns">Local name</string>
+    <string name="web_server_cd_copy_address">Copy %1$s address</string>
+    <string name="web_server_address_copied">Address copied</string>
+    <string name="web_server_section_connection">Connection</string>
+    <string name="web_server_port_title">Port</string>
+    <string name="web_server_port_hint">From %1$d to %2$d</string>
+    <string name="web_server_locked_hint">Stop the server to change this</string>
+    <string name="web_server_localhost_title">Only localhost</string>
+    <string name="web_server_localhost_desc">Reachable from this phone only</string>
+    <string name="web_server_section_security">Security</string>
+    <string name="web_server_auth_title">Require password</string>
+    <string name="web_server_auth_desc">Browsers must sign in to see your board</string>
+    <string name="web_server_password_label">Access password</string>
+    <string name="web_server_password_hint">%1$d to %2$d characters</string>
+    <string name="web_server_cd_show_password">Show password</string>
+    <string name="web_server_cd_hide_password">Hide password</string>
+    <string name="web_server_cd_new_password">Generate a new password</string>
+    <string name="web_server_access_title">Browser access</string>
+    <string name="web_server_access_read_only">Read-only</string>
+    <string name="web_server_access_full_edit">Full edit</string>
+    <string name="web_server_access_read_only_desc">Browsers can view your board</string>
+    <string name="web_server_access_full_edit_desc">Browsers can add, edit, move and delete tasks</string>
+    <string name="web_server_access_locked">Read-only while Wi-Fi needs no password</string>
+    <string name="web_server_notes_title">About these addresses</string>
+    <string name="web_server_notes_lan">Wi-Fi: open from another device on the same network.</string>
+    <string name="web_server_notes_localhost">This phone: open in a browser on this phone.</string>
+    <string name="web_server_notes_mdns">Local name: a .local address, shown when Android reports one.</string>
+    <string name="web_server_notes_trusted">Use on trusted Wi-Fi networks only. Traffic is not encrypted.</string>
+    <string name="web_server_start">Start</string>
+    <string name="web_server_stop">Stop</string>
+    <string name="web_server_fix_fields">Check the port and password first</string>
 </resources>

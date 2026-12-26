@@ -32,7 +32,9 @@ import com.naimr02.traylane.data.TraylaneDatabase
 import com.naimr02.traylane.data.KanbanRepository
 import com.naimr02.traylane.data.ThemeMode
 import com.naimr02.traylane.data.ThemePreferences
+import com.naimr02.traylane.data.WebServerPreferences
 import com.naimr02.traylane.ui.KanbanViewModel
+import com.naimr02.traylane.ui.WebServerViewModel
 import com.naimr02.traylane.ui.screens.AboutScreen
 import com.naimr02.traylane.ui.screens.ArchiveScreen
 import com.naimr02.traylane.ui.screens.ExportBackupScreen
@@ -41,6 +43,7 @@ import com.naimr02.traylane.ui.screens.KanbanBoardScreen
 import com.naimr02.traylane.ui.screens.ManageColumnsScreen
 import com.naimr02.traylane.ui.screens.OnboardingScreen
 import com.naimr02.traylane.ui.screens.SettingsScreen
+import com.naimr02.traylane.ui.screens.WebServerScreen
 import com.naimr02.traylane.ui.theme.TraylaneTheme
 import com.naimr02.traylane.ui.theme.fadeThroughEnter
 import com.naimr02.traylane.ui.theme.fadeThroughExit
@@ -49,6 +52,7 @@ import com.naimr02.traylane.ui.theme.sharedAxisExit
 import com.naimr02.traylane.ui.theme.sharedAxisPopEnter
 import com.naimr02.traylane.ui.theme.sharedAxisPopExit
 import com.naimr02.traylane.ui.theme.LocalHapticsEnabled
+import com.naimr02.traylane.web.WEB_ACCESS_ENABLED
 
 const val ROUTE_ONBOARDING = "onboarding"
 const val ROUTE_BOARD = "board"
@@ -58,6 +62,7 @@ const val ROUTE_ARCHIVE = "archive"
 const val ROUTE_EXPORT_BACKUP = "export_backup"
 const val ROUTE_IMPORT_BACKUP = "import_backup"
 const val ROUTE_ABOUT = "about"
+const val ROUTE_WEB_SERVER = "web_server"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,6 +75,7 @@ class MainActivity : ComponentActivity() {
             taskDao = database.taskDao(),
         )
         val themePreferences = ThemePreferences(applicationContext)
+        val webServerPreferences = WebServerPreferences(applicationContext)
 
         setContent {
             val kanbanViewModel: KanbanViewModel = viewModel(
@@ -222,6 +228,36 @@ class MainActivity : ComponentActivity() {
                                     launchSingleTop = true
                                 }
                             },
+                            onNavigateBack = { navController.popBackStack() },
+                            onOpenWebAccess = if (WEB_ACCESS_ENABLED) {
+                                {
+                                    navController.navigate(ROUTE_WEB_SERVER) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+
+                    composable(ROUTE_WEB_SERVER) {
+                        val webServerViewModel: WebServerViewModel = viewModel(
+                            factory = WebServerViewModel.provideFactory(webServerPreferences),
+                        )
+                        val webSettings by webServerViewModel.settings.collectAsStateWithLifecycle()
+                        val webStatus by webServerViewModel.status.collectAsStateWithLifecycle()
+                        WebServerScreen(
+                            settings = webSettings,
+                            status = webStatus,
+                            onPortChange = webServerViewModel::setPort,
+                            onLocalhostOnlyChange = webServerViewModel::setLocalhostOnly,
+                            onAuthEnabledChange = webServerViewModel::setAuthEnabled,
+                            onPasswordChange = webServerViewModel::setPassword,
+                            onRegeneratePassword = webServerViewModel::regeneratePassword,
+                            onAccessModeChange = webServerViewModel::setAccessMode,
+                            onStart = {},
+                            onStop = {},
                             onNavigateBack = { navController.popBackStack() },
                         )
                     }
