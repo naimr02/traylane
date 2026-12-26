@@ -1,5 +1,12 @@
 package com.naimr02.traylane.web
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
 import java.security.MessageDigest
 import java.security.SecureRandom
 
@@ -16,10 +23,14 @@ fun isPasswordMatch(candidate: String, expected: String): Boolean =
 /** In-memory sessions. Each one ends when the password it was created with changes. */
 class SessionStore(private val random: SecureRandom = SecureRandom()) {
     private val sessions = LinkedHashMap<String, ByteArray>()
+    private val mutableRemovals = MutableStateFlow(0)
+
+    /** Changes whenever a session ends, so open streams can check whether theirs still counts. */
+    val removals: StateFlow<Int> = mutableRemovals.asStateFlow()
 
     @Synchronized
     fun create(password: String): String {
-        if (sessions.size >= MAX_SESSIONS) sessions.remove(sessions.keys.first())
+        if (sessions.size >= MAX_SESSIONS) remove(sessions.keys.first())
         val bytes = ByteArray(TOKEN_BYTES).also(random::nextBytes)
         val token = bytes.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
         sessions[token] = digest(password)
@@ -34,7 +45,7 @@ class SessionStore(private val random: SecureRandom = SecureRandom()) {
 
     @Synchronized
     fun remove(token: String?) {
-        if (token != null) sessions.remove(token)
+        if (token != null && sessions.remove(token) != null) mutableRemovals.update { it + 1 }
     }
 }
 
@@ -92,19 +103,17 @@ class LoginRateLimiter(private val clock: () -> Long) {
     }
 }
 
-/** Counts the browsers that have read the board recently. */
-class ClientTracker(private val clock: () -> Long, private val windowMillis: Long = 30_000L) {
-    private val lastSeen = HashMap<String, Long>()
+/** Counts the browser tabs that currently hold a live stream. */
+class ClientTracker {
+    private val mutableCount = MutableStateFlow(0)
+    val count: StateFlow<Int> = mutableCount.asStateFlow()
 
-    @Synchronized
-    fun seen(address: String) {
-        lastSeen[address] = clock()
-    }
-
-    @Synchronized
-    fun count(): Int {
-        val cutoff = clock() - windowMillis
-        lastSeen.values.removeAll { it < cutoff }
-        return lastSeen.size
+    fun <T> track(events: Flow<T>): Flow<T> = flow {
+        mutableCount.update { it + 1 }
+        try {
+            emitAll(events)
+        } finally {
+            mutableCount.update { it - 1 }
+        }
     }
 }

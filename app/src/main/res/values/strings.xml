@@ -392,7 +392,6 @@
     <string name="web_server_start">Start</string>
     <string name="web_server_stop">Stop</string>
     <string name="web_server_fix_fields">Check the port and password first</string>
-    <string name="web_server_full_edit_unavailable">Editing from the browser isn\'t available yet</string>
     <string name="web_server_error_local_network">Local network access is off. Allow it in app settings, or turn on Only localhost.</string>
     <string name="web_server_error_no_wifi">Connect to Wi-Fi, or turn on Only localhost.</string>
     <string name="web_server_error_port_in_use">That port is already in use. Pick another one.</string>

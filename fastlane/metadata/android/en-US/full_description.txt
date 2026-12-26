@@ -10,7 +10,7 @@ Features:
 - Board Pulse local analytics showing stage distribution and workload
 - Adaptive Material 3 Expressive layout for phones, foldables, and tablets, with light, dark, and Android dynamic colors
 - Local JSON backup and restore so you keep full ownership of your data
-- Optional Web access: read your board in a browser on the same Wi-Fi
+- Optional Web access: open your board in a browser on the same Wi-Fi, read-only or with task editing
 
 Privacy:
 

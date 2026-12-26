@@ -71,11 +71,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val database = TraylaneDatabase.getInstance(applicationContext)
-        val repository = KanbanRepository(
-            columnDao = database.columnDao(),
-            taskDao = database.taskDao(),
-        )
+        val repository = KanbanRepository(TraylaneDatabase.getInstance(applicationContext))
         val themePreferences = ThemePreferences(applicationContext)
         val webServerPreferences = WebServerPreferences(applicationContext)
 

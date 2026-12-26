@@ -63,9 +63,9 @@ class WebBoardAndPlatformTest {
             TaskEntity(id = 12, columnId = 1, title = "Hidden", isArchived = true),
         )
 
-        val json = JSONObject(BoardJson.encode(columns, tasks, authRequired = true))
+        val json = JSONObject(BoardJson.encode(columns, tasks, authRequired = true, readOnly = false))
 
-        assertTrue(json.getBoolean("readOnly"))
+        assertFalse(json.getBoolean("readOnly"))
         assertTrue(json.getBoolean("authRequired"))
         val first = json.getJSONArray("columns").getJSONObject(0)
         assertEquals("To do \"now\"", first.getString("title"))
@@ -80,6 +80,7 @@ class WebBoardAndPlatformTest {
         assertEquals("Today", card.getString("dueDate"))
         assertEquals(2, card.getJSONArray("tags").length())
         assertTrue(card.getJSONArray("subtasks").getJSONObject(0).getBoolean("done"))
+        assertEquals("s", card.getJSONArray("subtasks").getJSONObject(0).getString("id"))
         assertEquals(5, card.getInt("effort"))
         assertTrue(cards.getJSONObject(1).isNull("effort"))
         val done = json.getJSONArray("columns").getJSONObject(1)

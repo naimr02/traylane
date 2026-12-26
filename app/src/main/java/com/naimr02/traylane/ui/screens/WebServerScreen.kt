@@ -110,14 +110,12 @@ fun WebServerScreen(
     onStop: () -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    editingSupported: Boolean = true,
     onOpenAppSettings: () -> Unit = {},
 ) {
     val shapes = LocalKanbanShapes.current
     val running = status as? WebServerStatus.Running
     val error = (status as? WebServerStatus.Failed)?.error
     val portTaken = error == WebServerError.PORT_IN_USE
-    val canEdit = editingSupported && settings.isEditingAllowed
 
     // Field states live above the LazyColumn so a draft survives its row scrolling off screen.
     val portState = rememberTextFieldState(initialText = settings.port.toString())
@@ -152,9 +150,7 @@ fun WebServerScreen(
     val coroutineScope = rememberCoroutineScope()
     val copiedMessage = stringResource(R.string.web_server_address_copied)
     val fixFieldsMessage = stringResource(R.string.web_server_fix_fields)
-    val accessLockedMessage = stringResource(
-        if (editingSupported) R.string.web_server_access_locked else R.string.web_server_full_edit_unavailable,
-    )
+    val accessLockedMessage = stringResource(R.string.web_server_access_locked)
 
     val fabContainer by animateColorAsState(
         targetValue = if (running != null) {
@@ -398,9 +394,9 @@ fun WebServerScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                             ExpressiveConnectedButtonGroup(
                                 items = WebAccessMode.entries,
-                                selectedItem = if (canEdit) settings.accessMode else WebAccessMode.READ_ONLY,
+                                selectedItem = settings.effectiveAccessMode,
                                 onSelect = { mode ->
-                                    if (canEdit) {
+                                    if (settings.isEditingAllowed) {
                                         onAccessModeChange(mode)
                                     } else if (mode == WebAccessMode.FULL_EDIT) {
                                         showToast(accessLockedMessage)
@@ -421,7 +417,6 @@ fun WebServerScreen(
                             Text(
                                 text = stringResource(
                                     when {
-                                        !editingSupported -> R.string.web_server_full_edit_unavailable
                                         !settings.isEditingAllowed -> R.string.web_server_access_locked
                                         settings.accessMode == WebAccessMode.FULL_EDIT ->
                                             R.string.web_server_access_full_edit_desc

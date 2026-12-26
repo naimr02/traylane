@@ -82,7 +82,6 @@ fun WebServerRoute(
         },
         onStop = { WebServerController.stop(context) },
         onNavigateBack = onNavigateBack,
-        editingSupported = false,
         onOpenAppSettings = {
             context.startActivity(
                 Intent(

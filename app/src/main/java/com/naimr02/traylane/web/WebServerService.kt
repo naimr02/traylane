@@ -16,6 +16,7 @@ import com.naimr02.traylane.R
 import com.naimr02.traylane.data.KanbanRepository
 import com.naimr02.traylane.data.TraylaneDatabase
 import com.naimr02.traylane.data.WebServerPreferences
+import com.naimr02.traylane.data.WebServerSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,9 +25,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -40,7 +41,6 @@ private const val NOTIFICATION_ID = 1
 private const val ACTION_STOP = "com.naimr02.traylane.web.STOP"
 private const val WIFI_WAIT_MILLIS = 3_000L
 private const val WIFI_LOSS_GRACE_MILLIS = 10_000L
-private const val STATUS_REFRESH_MILLIS = 5_000L
 
 /** Keeps the server alive while the app is in the background. It is started only by the Start button. */
 class WebServerService : Service() {
@@ -103,9 +103,11 @@ class WebServerService : Service() {
 
         val port = initial.port
         val lanHost = wifi?.address?.hostAddress
-        val clients = ClientTracker(SystemClock::elapsedRealtime)
+        val clients = ClientTracker()
         val router = createRouter(
             preferences = preferences,
+            // The bound addresses decide whether the LAN rules apply, whatever the setting says later.
+            settings = { preferences.load().copy(localhostOnly = initial.localhostOnly) },
             allowedHosts = setOfNotNull(lanHost?.let { "$it:$port" }, "127.0.0.1:$port", "localhost:$port"),
             clients = clients,
         )
@@ -133,10 +135,7 @@ class WebServerService : Service() {
             }
 
             launch(Dispatchers.Main.immediate) {
-                while (true) {
-                    delay(STATUS_REFRESH_MILLIS)
-                    WebServerController.publish(running.copy(clientCount = clients.count()))
-                }
+                clients.count.collect { WebServerController.publish(running.copy(clientCount = it)) }
             }
 
             val addresses = wifiFlow
@@ -153,17 +152,17 @@ class WebServerService : Service() {
 
     private fun createRouter(
         preferences: WebServerPreferences,
+        settings: () -> WebServerSettings,
         allowedHosts: Set<String>,
         clients: ClientTracker,
     ): WebRouter {
-        val database = TraylaneDatabase.getInstance(applicationContext)
-        val repository = KanbanRepository(database.columnDao(), database.taskDao())
+        val repository = KanbanRepository(TraylaneDatabase.getInstance(applicationContext))
         return WebRouter(
-            settings = preferences::load,
+            settings = settings,
+            settingsChanges = preferences.changes,
             allowedHosts = allowedHosts,
-            boardJson = { authRequired ->
-                BoardJson.encode(repository.columns.first(), repository.tasks.first(), authRequired)
-            },
+            board = combine(repository.columns, repository.tasks, ::BoardSnapshot),
+            editor = TaskEditor(repository),
             asset = ::readAsset,
             sessions = SessionStore(),
             rateLimiter = LoginRateLimiter(SystemClock::elapsedRealtime),

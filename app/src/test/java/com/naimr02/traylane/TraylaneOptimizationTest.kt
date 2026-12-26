@@ -199,7 +199,7 @@ class TraylaneOptimizationTest {
             .build()
 
         try {
-            val repo = KanbanRepository(migratedDb.columnDao(), migratedDb.taskDao())
+            val repo = KanbanRepository(migratedDb)
             val cols = migratedDb.columnDao().getColumnsSync()
             val activeBeforeSweep = repo.tasks.first()
             assertEquals(2, cols.size)
@@ -247,7 +247,7 @@ class TraylaneOptimizationTest {
                 .allowMainThreadQueries()
                 .build()
             try {
-                val repo = KanbanRepository(db.columnDao(), db.taskDao())
+                val repo = KanbanRepository(db)
                 assertFalse(repo.hasExistingColumns())
 
                 repo.seedWorkspaceTemplate(template)
@@ -291,7 +291,7 @@ class TraylaneOptimizationTest {
             .allowMainThreadQueries()
             .build()
         try {
-            val repo = KanbanRepository(freshDb.columnDao(), freshDb.taskDao())
+            val repo = KanbanRepository(freshDb)
             val vm = KanbanViewModel(repo, prefs)
             val resolvedFresh = awaitStartupResolved(vm)
             assertTrue(resolvedFresh.isResolved)
@@ -308,7 +308,7 @@ class TraylaneOptimizationTest {
             .allowMainThreadQueries()
             .build()
         try {
-            val repo = KanbanRepository(upgradeDb.columnDao(), upgradeDb.taskDao())
+            val repo = KanbanRepository(upgradeDb)
             repo.seedWorkspaceTemplate(WorkspaceTemplate.MINIMAL_THREE_STAGE)
             val vm = KanbanViewModel(repo, prefs)
             val resolvedUpgrade = awaitStartupResolved(vm)

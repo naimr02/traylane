@@ -27,21 +27,22 @@ An offline-first Kanban board for Android, built with Kotlin, Jetpack Compose (M
 - Board Pulse local analytics, so you can spot bottlenecks and task distribution at a glance
 - Adaptive Material 3 Expressive design for phones, foldables and tablets, with light, dark and Android dynamic colors
 - Local JSON backup and restore, with no cloud lock-in
-- Optional Web access: read your board in a browser on the same Wi-Fi
+- Optional Web access: open your board in a browser on the same Wi-Fi, read-only or with task editing
 
 ## Privacy
 
-Traylane has no accounts, ads, analytics or trackers, and it never contacts a server on the internet. Your boards stay in a database on your device. Data leaves the app only when you export a backup file, or while you have Web access running and a signed-in browser reads your board.
+Traylane has no accounts, ads, analytics or trackers, and it never contacts a server on the internet. Your boards stay in a database on your device. Data leaves the app only when you export a backup file, or while you have Web access running and a browser opens your board.
 
 ## Web access
 
-Open **Settings > Web access** and tap **Start** to serve a read-only view of your board to a browser on the same Wi-Fi, or on the phone itself.
+Open **Settings > Web access** and tap **Start** to open your board in a browser on the same Wi-Fi, or on the phone itself. Changes made on either side appear on the other right away.
 
 - The server is off until you tap Start. It never starts on its own.
 - It listens only on the phone's Wi-Fi address and `127.0.0.1`, never on mobile data. **Only localhost** drops the Wi-Fi address.
-- A password is required by default. With it turned off, anyone on the same Wi-Fi can read your board.
+- Browsers can only read by default. **Full edit** also lets them add, edit, move and delete tasks. Stages, the archive and backups can only be changed on the phone.
+- A password is required by default. With it turned off, anyone on the same Wi-Fi can read your board, and editing stays off unless **Only localhost** is on.
 - It stops when you tap Stop in the app or the notification, and when Wi-Fi disconnects (unless **Only localhost** is on). It does not stop on idle yet.
-- **Traffic is plain HTTP and is not encrypted.** Someone able to capture traffic on your network can read your board and password. Use it only on networks you trust.
+- **Traffic is plain HTTP and is not encrypted.** Someone able to capture traffic on your network can read your board and password, and with Full edit on could change your tasks. Use it only on networks you trust.
 
 ## Permissions
 
@@ -104,7 +105,7 @@ Without `key.properties` the release build still runs, it just comes out unsigne
 
 ## Roadmap (v1.1+)
 
-- Web access: editing from the browser, live updates, a `.local` address and automatic stop when idle.
+- Web access: a `.local` address and automatic stop when idle.
 - Smaller quality-of-life items are tracked in the issue tracker.
 
 ## License

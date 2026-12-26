@@ -1,12 +1,20 @@
 package com.naimr02.traylane.web
 
+import com.naimr02.traylane.data.KanbanColumnEntity
+import com.naimr02.traylane.data.TaskEntity
+import com.naimr02.traylane.data.WebAccessMode
 import com.naimr02.traylane.data.WebServerSettings
-import org.json.JSONException
-import org.json.JSONObject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.transformWhile
 import java.util.Locale
 
 const val SESSION_COOKIE = "traylane_session"
 private const val COOKIE_ATTRIBUTES = "HttpOnly; SameSite=Strict; Path=/"
+private val TASK_PATH = Regex("/api/tasks/([0-9]+)(/move|/subtasks)?")
 
 /** Static files by request path. A request path is never turned into a file path. */
 val WEB_STATIC_FILES: Map<String, String> = mapOf(
@@ -17,49 +25,91 @@ val WEB_STATIC_FILES: Map<String, String> = mapOf(
     "/fonts/mono.ttf" to "font/ttf",
 )
 
-/** Read-only routes. [asset] returns the bytes for a fixed name such as `/index.html`. */
+class BoardSnapshot(val columns: List<KanbanColumnEntity>, val tasks: List<TaskEntity>)
+
+/**
+ * [settings] is read again for every request and event, so a change on the phone applies at once;
+ * [settingsChanges] only prompts open streams to look. [asset] returns the bytes for a fixed name
+ * such as `/index.html`.
+ */
 class WebRouter(
     private val settings: () -> WebServerSettings,
+    private val settingsChanges: Flow<WebServerSettings>,
     private val allowedHosts: Set<String>,
-    private val boardJson: suspend (authRequired: Boolean) -> String,
+    private val board: Flow<BoardSnapshot>,
+    private val editor: TaskEditor,
     private val asset: (String) -> ByteArray,
     private val sessions: SessionStore,
     private val rateLimiter: LoginRateLimiter,
     private val clients: ClientTracker,
 ) {
-    suspend fun handle(request: HttpRequest): HttpResponse {
+    suspend fun handle(request: HttpRequest): HttpResponse = try {
+        route(request)
+    } catch (e: HttpException) {
+        HttpResponse.error(e.status, e.code)
+    }
+
+    private suspend fun route(request: HttpRequest): HttpResponse {
         // An unknown Host means the request came through a name this server never published.
         val host = request.header("host")?.lowercase(Locale.ROOT)
         if (host == null || host !in allowedHosts) return HttpResponse.error(403, "bad_host")
 
         val current = settings()
-        val authorized = !current.authEnabled ||
-            sessions.isValid(request.cookie(SESSION_COOKIE), current.password)
+        val authorized = isAuthorized(request, current)
 
         return when (request.method) {
-            "GET" -> get(request, current, authorized)
+            "GET" -> get(request, host, current, authorized)
             "POST", "PUT", "PATCH", "DELETE" -> write(request, host, current, authorized)
             else -> HttpResponse.error(405, "method_not_allowed")
         }
     }
 
-    private suspend fun get(request: HttpRequest, current: WebServerSettings, authorized: Boolean): HttpResponse {
+    private fun isAuthorized(request: HttpRequest, current: WebServerSettings): Boolean =
+        !current.authEnabled || sessions.isValid(request.cookie(SESSION_COOKIE), current.password)
+
+    private suspend fun get(
+        request: HttpRequest,
+        host: String,
+        current: WebServerSettings,
+        authorized: Boolean,
+    ): HttpResponse {
         val path = request.path
+        val origin = request.header("origin")
         WEB_STATIC_FILES[path]?.let { type -> return HttpResponse(200, type, asset(path)) }
         return when {
             path == "/" -> if (authorized) page("/index.html") else HttpResponse.redirect("/login")
             path == "/login" -> if (authorized) HttpResponse.redirect("/") else page("/login.html")
             !path.startsWith("/api/") -> HttpResponse.error(404, "not_found")
+            // Another site cannot read these replies, but it could hold streams open.
+            origin != null && origin != "http://$host" -> HttpResponse.error(403, "bad_origin")
             !authorized -> HttpResponse.error(401, "unauthorized")
-            path == "/api/board" -> {
-                clients.seen(request.remoteAddress)
-                HttpResponse.json(200, boardJson(current.authEnabled))
-            }
+            path == "/api/board" -> HttpResponse.json(200, encode(board.first(), current))
+            path == "/api/events" -> HttpResponse.events(events(request))
             else -> HttpResponse.error(404, "not_found")
         }
     }
 
-    private fun write(
+    private fun encode(snapshot: BoardSnapshot, current: WebServerSettings): String = BoardJson.encode(
+        columns = snapshot.columns,
+        tasks = snapshot.tasks,
+        authRequired = current.authEnabled,
+        readOnly = current.effectiveAccessMode != WebAccessMode.FULL_EDIT,
+    )
+
+    /** The board and access mode now and after each change. Ends once the session is no longer valid. */
+    private fun events(request: HttpRequest): Flow<String> = clients.track(
+        combine(board, settingsChanges, sessions.removals) { snapshot, _, _ -> snapshot }
+            .transformWhile { snapshot ->
+                val current = settings()
+                val authorized = isAuthorized(request, current)
+                if (authorized) emit(encode(snapshot, current))
+                authorized
+            }
+            .distinctUntilChanged()
+            .conflate(),
+    )
+
+    private suspend fun write(
         request: HttpRequest,
         host: String,
         current: WebServerSettings,
@@ -70,19 +120,35 @@ class WebRouter(
             request.method == "POST" && request.path == "/api/login" -> login(request, current)
             request.method == "POST" && request.path == "/api/logout" -> logout(request)
             !authorized -> HttpResponse.error(401, "unauthorized")
-            else -> HttpResponse.error(403, "read_only")
+            current.effectiveAccessMode != WebAccessMode.FULL_EDIT -> HttpResponse.error(403, "read_only")
+            else -> edit(request)
         }
     }
 
+    private suspend fun edit(request: HttpRequest): HttpResponse {
+        if (request.method == "POST" && request.path == "/api/tasks") {
+            return HttpResponse.json(201, "{\"id\":${editor.create(jsonBody(request))}}")
+        }
+        val route = TASK_PATH.matchEntire(request.path) ?: throw HttpException(404, "not_found")
+        val taskId = route.groupValues[1].toLongOrNull() ?: throw HttpException(404, "not_found")
+        when (request.method + route.groupValues[2]) {
+            "PATCH" -> editor.update(taskId, jsonBody(request))
+            "DELETE" -> editor.delete(taskId)
+            "POST/move" -> editor.move(taskId, jsonBody(request))
+            "POST/subtasks" -> editor.setSubtaskDone(taskId, jsonBody(request))
+            else -> throw HttpException(404, "not_found")
+        }
+        return HttpResponse.json(200, "{}")
+    }
+
+    private fun jsonBody(request: HttpRequest): Map<String, Any?> {
+        val type = request.header("content-type")?.substringBefore(';')?.trim()
+        if (!type.equals("application/json", ignoreCase = true)) throw HttpException(415, "json_required")
+        return parseJsonObject(request.body)
+    }
+
     private fun login(request: HttpRequest, current: WebServerSettings): HttpResponse {
-        if (request.header("content-type")?.startsWith("application/json") != true) {
-            return HttpResponse.error(415, "json_required")
-        }
-        val password = try {
-            JSONObject(String(request.body, Charsets.UTF_8)).getString("password")
-        } catch (_: JSONException) {
-            return HttpResponse.error(400, "bad_request")
-        }
+        val password = jsonBody(request)["password"] as? String ?: throw HttpException(400)
         val attempt = rateLimiter.attempt(request.remoteAddress) {
             isPasswordMatch(password, current.password)
         }

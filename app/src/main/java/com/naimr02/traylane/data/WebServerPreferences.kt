@@ -1,8 +1,13 @@
 package com.naimr02.traylane.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.Immutable
 import androidx.core.content.edit
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import java.security.SecureRandom
 import java.util.Random
 
@@ -57,6 +62,15 @@ class WebServerPreferences(context: Context) {
         "traylane_web_server_prefs",
         Context.MODE_PRIVATE,
     )
+
+    /** The current settings, then every later change, whichever instance made it. */
+    val changes: Flow<WebServerSettings> = callbackFlow {
+        // awaitClose keeps the only strong reference that SharedPreferences needs.
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(load()) }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        trySend(load())
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.conflate()
 
     fun load(): WebServerSettings {
         val rawMode = prefs.getString(KEY_ACCESS_MODE, null)

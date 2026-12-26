@@ -1,5 +1,6 @@
 package com.naimr02.traylane.web
 
+import kotlinx.coroutines.flow.Flow
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
@@ -8,8 +9,8 @@ import java.util.Locale
 const val MAX_HEADER_BYTES = 16 * 1024
 const val MAX_BODY_BYTES = 256 * 1024
 
-/** A request this server refuses before it reaches a route. */
-class HttpException(val status: Int) : Exception()
+/** A request this server refuses. [code] is a fixed identifier that is safe to send back. */
+class HttpException(val status: Int, val code: String = "bad_request") : Exception()
 
 class HttpRequest(
     val method: String,
@@ -27,11 +28,13 @@ class HttpRequest(
         ?.substring(name.length + 1)
 }
 
+/** With [events] set, the connection stays open and sends each value as a server-sent event. */
 class HttpResponse(
     val status: Int,
     val contentType: String? = null,
     val body: ByteArray = ByteArray(0),
     val headers: List<Pair<String, String>> = emptyList(),
+    val events: Flow<String>? = null,
 ) {
     fun writeTo(output: OutputStream) {
         val head = StringBuilder("HTTP/1.1 ").append(status).append(' ').append(reason(status)).append("\r\n")
@@ -39,7 +42,7 @@ class HttpResponse(
             head.append(name).append(": ").append(value).append("\r\n")
         }
         contentType?.let { line("Content-Type", it) }
-        line("Content-Length", body.size.toString())
+        if (events == null) line("Content-Length", body.size.toString())
         line("Connection", "close")
         line("X-Content-Type-Options", "nosniff")
         line("X-Frame-Options", "DENY")
@@ -65,10 +68,13 @@ class HttpResponse(
         fun error(status: Int, code: String, headers: List<Pair<String, String>> = emptyList()) =
             json(status, "{\"error\":\"$code\"}", headers)
 
+        fun events(events: Flow<String>) = HttpResponse(200, "text/event-stream", events = events)
+
         fun redirect(location: String) = HttpResponse(303, headers = listOf("Location" to location))
 
         private fun reason(status: Int): String = when (status) {
             200 -> "OK"
+            201 -> "Created"
             303 -> "See Other"
             400 -> "Bad Request"
             401 -> "Unauthorized"
@@ -80,6 +86,7 @@ class HttpResponse(
             429 -> "Too Many Requests"
             431 -> "Request Header Fields Too Large"
             501 -> "Not Implemented"
+            503 -> "Service Unavailable"
             else -> "Internal Server Error"
         }
     }

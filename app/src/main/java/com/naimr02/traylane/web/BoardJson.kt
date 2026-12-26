@@ -11,12 +11,13 @@ object BoardJson {
         columns: List<KanbanColumnEntity>,
         tasks: List<TaskEntity>,
         authRequired: Boolean,
+        readOnly: Boolean,
     ): String {
         val byColumn = tasks.filterNot { it.isArchived }.groupBy { it.columnId }
         val out = StringWriter()
         JsonWriter(out).use { json ->
             json.beginObject()
-            json.name("readOnly").value(true)
+            json.name("readOnly").value(readOnly)
             json.name("authRequired").value(authRequired)
             json.name("columns").beginArray()
             columns.sortedBy { it.position }.forEach { column ->
@@ -52,6 +53,7 @@ object BoardJson {
         name("subtasks").beginArray()
         task.subtasks.forEach { subtask ->
             beginObject()
+            name("id").value(subtask.id)
             name("title").value(subtask.title)
             name("done").value(subtask.isDone)
             endObject()
