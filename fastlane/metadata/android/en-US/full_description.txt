@@ -16,4 +16,4 @@ Privacy:
 
 Traylane has no accounts, ads, analytics or trackers, and it never contacts a server on the internet. All boards, cards, and settings are stored on your device. They leave only if you export a backup and share it yourself, or while Web access is running.
 
-Network permissions serve Web access alone. The server is off until you tap Start and stops when you leave Wi-Fi. Traffic is not encrypted, so use it only on networks you trust.
+Network permissions serve Web access alone. The server is off until you tap Start. It stops when you leave Wi-Fi, after 30 minutes with no browser connected, and after 8 hours in any case. Traffic is not encrypted, so use it only on networks you trust.

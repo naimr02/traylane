@@ -52,7 +52,8 @@ class WebRouterTest {
     private var now = 0L
     private val settingsFlow = MutableStateFlow(WebServerSettings(password = "correct-horse"))
     private var settings by settingsFlow::value
-    private val clients = ClientTracker()
+    private var localName: String? = null
+    private val clients = ClientTracker { now }
     private val database = Room.inMemoryDatabaseBuilder(
         ApplicationProvider.getApplicationContext<Context>(),
         TraylaneDatabase::class.java,
@@ -61,7 +62,7 @@ class WebRouterTest {
     private val router = WebRouter(
         settings = { settings },
         settingsChanges = settingsFlow,
-        allowedHosts = setOf(HOST, "127.0.0.1:8080", "localhost:8080"),
+        allowedHosts = { setOfNotNull(HOST, "127.0.0.1:8080", "localhost:8080", localName) },
         board = combine(repository.columns, repository.tasks, ::BoardSnapshot),
         editor = TaskEditor(repository),
         asset = { it.toByteArray() },
@@ -411,6 +412,32 @@ class WebRouterTest {
             clients.count.first { it == 0 }
         }
         Unit
+    }
+
+    @Test
+    fun theLocalNameWorksOnlyOnceItIsKnown() {
+        val host = "android_1a2b.local:8080"
+        assertEquals("bad_host", send("GET", "/login", host = host).error())
+
+        localName = host
+
+        assertEquals(200, send("GET", "/login", host = host).status)
+        val login = send("POST", "/api/login", body = "{\"password\":\"correct-horse\"}", origin = "http://$host", host = host)
+        assertEquals(200, login.status)
+    }
+
+    @Test
+    fun onlyAuthorizedRequestsKeepTheServerAwake() {
+        val cookie = signedInCookie()
+        val before = clients.idleSince()
+        now += 60_000
+
+        send("GET", "/login")
+        send("GET", "/api/board")
+        assertEquals(before, clients.idleSince())
+
+        send("GET", "/api/board", cookie = cookie)
+        assertEquals(now, clients.idleSince())
     }
 
     @Test

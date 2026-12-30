@@ -30,12 +30,12 @@ class BoardSnapshot(val columns: List<KanbanColumnEntity>, val tasks: List<TaskE
 /**
  * [settings] is read again for every request and event, so a change on the phone applies at once;
  * [settingsChanges] only prompts open streams to look. [asset] returns the bytes for a fixed name
- * such as `/index.html`.
+ * such as `/index.html`. [allowedHosts] can grow once Android has chosen a `.local` name.
  */
 class WebRouter(
     private val settings: () -> WebServerSettings,
     private val settingsChanges: Flow<WebServerSettings>,
-    private val allowedHosts: Set<String>,
+    private val allowedHosts: () -> Set<String>,
     private val board: Flow<BoardSnapshot>,
     private val editor: TaskEditor,
     private val asset: (String) -> ByteArray,
@@ -52,10 +52,11 @@ class WebRouter(
     private suspend fun route(request: HttpRequest): HttpResponse {
         // An unknown Host means the request came through a name this server never published.
         val host = request.header("host")?.lowercase(Locale.ROOT)
-        if (host == null || host !in allowedHosts) return HttpResponse.error(403, "bad_host")
+        if (host == null || host !in allowedHosts()) return HttpResponse.error(403, "bad_host")
 
         val current = settings()
         val authorized = isAuthorized(request, current)
+        if (authorized) clients.markActive()
 
         return when (request.method) {
             "GET" -> get(request, host, current, authorized)

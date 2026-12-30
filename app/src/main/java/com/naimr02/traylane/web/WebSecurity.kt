@@ -103,9 +103,13 @@ class LoginRateLimiter(private val clock: () -> Long) {
     }
 }
 
-/** Counts the browser tabs that currently hold a live stream. */
-class ClientTracker {
+/** Counts the browser tabs that currently hold a live stream, and knows when one was last active. */
+class ClientTracker(private val clock: () -> Long) {
     private val mutableCount = MutableStateFlow(0)
+
+    @Volatile
+    private var lastActive = clock()
+
     val count: StateFlow<Int> = mutableCount.asStateFlow()
 
     fun <T> track(events: Flow<T>): Flow<T> = flow {
@@ -113,7 +117,15 @@ class ClientTracker {
         try {
             emitAll(events)
         } finally {
+            markActive()
             mutableCount.update { it - 1 }
         }
     }
+
+    fun markActive() {
+        lastActive = clock()
+    }
+
+    /** When the last activity ended, or null while a tab is connected. */
+    fun idleSince(): Long? = if (count.value > 0) null else lastActive
 }

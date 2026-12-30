@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FabPosition
@@ -83,6 +84,7 @@ import com.naimr02.traylane.data.WebAccessMode
 import com.naimr02.traylane.data.WebServerSettings
 import com.naimr02.traylane.data.isValidWebPassword
 import com.naimr02.traylane.data.isValidWebServerPort
+import com.naimr02.traylane.ui.components.AddressQrSheet
 import com.naimr02.traylane.ui.components.ExpressiveConnectedButtonGroup
 import com.naimr02.traylane.ui.components.ExpressivePasswordField
 import com.naimr02.traylane.ui.components.ExpressiveTextField
@@ -137,6 +139,11 @@ fun WebServerScreen(
     val portValid = portState.text.toString().toIntOrNull()?.let(::isValidWebServerPort) == true
     val passwordValid = isValidWebPassword(passwordState.text.toString())
     val canStart = portValid && (!settings.authEnabled || passwordValid)
+
+    var qrVisible by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(running == null) {
+        if (running == null) qrVisible = false
+    }
 
     var toast by remember { mutableStateOf<ExpressiveToast?>(null) }
     var toastNonce by remember { mutableLongStateOf(0L) }
@@ -260,6 +267,7 @@ fun WebServerScreen(
                                 showToast(copiedMessage)
                             }
                         },
+                        onShowQr = { qrVisible = true },
                     )
                 }
 
@@ -445,6 +453,10 @@ fun WebServerScreen(
             )
         }
     }
+
+    running?.lanUrl?.takeIf { qrVisible }?.let { url ->
+        AddressQrSheet(url = url, onDismiss = { qrVisible = false })
+    }
 }
 
 @Composable
@@ -464,6 +476,7 @@ private fun StatusCard(
     onOpenAppSettings: () -> Unit,
     onOpenAddress: (String) -> Unit,
     onCopyAddress: (String) -> Unit,
+    onShowQr: () -> Unit,
 ) {
     // Keeps the last addresses on screen while the details animate closed.
     var lastRunning by remember { mutableStateOf(running) }
@@ -512,9 +525,13 @@ private fun StatusCard(
 
             if (error != null) {
                 Text(
-                    text = stringResource(error.messageRes()),
+                    text = stringResource(error.messageRes),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    color = if (error.isAutoStop) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
                     modifier = Modifier
                         .padding(top = 12.dp)
                         .testTag("web_server_error"),
@@ -544,6 +561,7 @@ private fun StatusCard(
                             url = url,
                             onOpen = onOpenAddress,
                             onCopy = onCopyAddress,
+                            onShowQr = onShowQr,
                             testTag = "web_server_address_lan",
                         )
                     }
@@ -569,14 +587,6 @@ private fun StatusCard(
     }
 }
 
-private fun WebServerError.messageRes(): Int = when (this) {
-    WebServerError.LOCAL_NETWORK_DENIED -> R.string.web_server_error_local_network
-    WebServerError.NO_WIFI -> R.string.web_server_error_no_wifi
-    WebServerError.PORT_IN_USE -> R.string.web_server_error_port_in_use
-    WebServerError.WIFI_LOST -> R.string.web_server_error_wifi_lost
-    WebServerError.START_FAILED -> R.string.web_server_error_start
-}
-
 @Composable
 private fun AddressRow(
     label: String,
@@ -584,6 +594,7 @@ private fun AddressRow(
     onOpen: (String) -> Unit,
     onCopy: (String) -> Unit,
     testTag: String,
+    onShowQr: (() -> Unit)? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -607,6 +618,17 @@ private fun AddressRow(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
+        }
+        if (onShowQr != null) {
+            IconButton(
+                onClick = onShowQr,
+                modifier = Modifier.testTag("${testTag}_qr"),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.QrCode2,
+                    contentDescription = stringResource(R.string.web_server_cd_show_qr),
+                )
+            }
         }
         IconButton(
             onClick = { onCopy(url) },
@@ -711,6 +733,7 @@ private fun NotesCard() {
                 R.string.web_server_notes_lan,
                 R.string.web_server_notes_localhost,
                 R.string.web_server_notes_mdns,
+                R.string.web_server_notes_auto_stop,
             ).forEach { note ->
                 Text(
                     text = stringResource(note),

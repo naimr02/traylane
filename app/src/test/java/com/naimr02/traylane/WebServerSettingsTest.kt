@@ -11,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -29,6 +31,7 @@ import com.naimr02.traylane.ui.WebServerViewModel
 import com.naimr02.traylane.ui.components.PortInputTransformation
 import com.naimr02.traylane.ui.screens.WebServerScreen
 import com.naimr02.traylane.ui.theme.TraylaneTheme
+import com.naimr02.traylane.web.WebServerError
 import com.naimr02.traylane.web.WebServerStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -208,6 +211,36 @@ class WebServerSettingsTest {
         composeRule.onNodeWithTag("web_server_fab").performClick()
 
         composeRule.runOnIdle { assertEquals(1, recorder.stops) }
+    }
+
+    @Test
+    fun screen_showsTheWifiAddressAsAQrCode() {
+        setScreen(
+            Recorder(),
+            status = WebServerStatus.Running(
+                lanUrl = "http://192.168.1.5:8080",
+                localhostUrl = "http://127.0.0.1:8080",
+                mdnsUrl = "http://android_1a2b.local:8080",
+                clientCount = 0,
+            ),
+        )
+        composeRule.onNodeWithTag("web_server_address_mdns").assertExists()
+        composeRule.onNodeWithTag("web_server_address_localhost_qr").assertDoesNotExist()
+        composeRule.onNodeWithTag("web_server_qr_code").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("web_server_address_lan_qr").performClick()
+
+        composeRule
+            .onNodeWithContentDescription(context.getString(R.string.web_server_cd_qr, "http://192.168.1.5:8080"))
+            .assertExists()
+    }
+
+    @Test
+    fun screen_explainsAnAutomaticStop() {
+        setScreen(Recorder(), status = WebServerStatus.Failed(WebServerError.IDLE))
+
+        composeRule.onNodeWithTag("web_server_error")
+            .assertTextEquals(context.getString(R.string.web_server_stopped_idle))
     }
 
     @Test

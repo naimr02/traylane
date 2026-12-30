@@ -18,7 +18,7 @@ import java.net.Inet4Address
 import java.net.InetAddress
 import java.nio.ByteBuffer
 
-data class WifiAddress(val address: Inet4Address, val prefixLength: Int) {
+data class WifiAddress(val address: Inet4Address, val prefixLength: Int, val network: Network? = null) {
     /** Whether [other] is on the same subnet as this address. */
     fun contains(other: InetAddress): Boolean {
         if (other !is Inet4Address || prefixLength !in 1..32) return false
@@ -38,7 +38,7 @@ fun wifiAddresses(connectivityManager: ConnectivityManager): Flow<List<WifiAddre
             val found = linkProperties.linkAddresses.firstNotNullOfOrNull { link ->
                 val address = link.address
                 if (address is Inet4Address && !address.isLoopbackAddress && !address.isLinkLocalAddress) {
-                    WifiAddress(address, link.prefixLength)
+                    WifiAddress(address, link.prefixLength, network)
                 } else {
                     null
                 }

@@ -25,6 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -38,6 +39,7 @@ import java.net.InetAddress
 
 private const val CHANNEL_ID = "web_access"
 private const val NOTIFICATION_ID = 1
+private const val STOPPED_NOTIFICATION_ID = 2
 private const val ACTION_STOP = "com.naimr02.traylane.web.STOP"
 private const val WIFI_WAIT_MILLIS = 3_000L
 private const val WIFI_LOSS_GRACE_MILLIS = 10_000L
@@ -103,12 +105,20 @@ class WebServerService : Service() {
 
         val port = initial.port
         val lanHost = wifi?.address?.hostAddress
-        val clients = ClientTracker()
+        val hostname = MutableStateFlow<String?>(null)
+        val clients = ClientTracker(SystemClock::elapsedRealtime)
         val router = createRouter(
             preferences = preferences,
             // The bound addresses decide whether the LAN rules apply, whatever the setting says later.
             settings = { preferences.load().copy(localhostOnly = initial.localhostOnly) },
-            allowedHosts = setOfNotNull(lanHost?.let { "$it:$port" }, "127.0.0.1:$port", "localhost:$port"),
+            allowedHosts = {
+                setOfNotNull(
+                    lanHost?.let { "$it:$port" },
+                    hostname.value?.let { "$it.local:$port" },
+                    "127.0.0.1:$port",
+                    "localhost:$port",
+                )
+            },
             clients = clients,
         )
         val subnet = wifi
@@ -135,11 +145,19 @@ class WebServerService : Service() {
             }
 
             launch(Dispatchers.Main.immediate) {
-                clients.count.collect { WebServerController.publish(running.copy(clientCount = it)) }
+                combine(clients.count, hostname) { count, name ->
+                    running.copy(clientCount = count, mdnsUrl = name?.let { "http://$it.local:$port" })
+                }.collect(WebServerController::publish)
             }
+            launch { finish(awaitAutoStop(clients, SystemClock::elapsedRealtime)) }
 
             val addresses = wifiFlow
             if (addresses != null && subnet != null) {
+                launch {
+                    addresses.hostnamesWhileOnWifi(subnet.address) { wifiNow ->
+                        advertiseWebServer(applicationContext, wifiNow.network, port)
+                    }.collect { hostname.value = it }
+                }
                 addresses.awaitLoss(subnet.address, WIFI_LOSS_GRACE_MILLIS)
                 finish(WebServerError.WIFI_LOST)
             } else {
@@ -153,7 +171,7 @@ class WebServerService : Service() {
     private fun createRouter(
         preferences: WebServerPreferences,
         settings: () -> WebServerSettings,
-        allowedHosts: Set<String>,
+        allowedHosts: () -> Set<String>,
         clients: ClientTracker,
     ): WebRouter {
         val repository = KanbanRepository(TraylaneDatabase.getInstance(applicationContext))
@@ -193,12 +211,39 @@ class WebServerService : Service() {
         notificationText = null
         WebServerController.publish(status)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        if (status is WebServerStatus.Failed) notifyIfUnattended(status.error)
         stopSelf()
     }
 
+    /** Explains a stop that can happen while nobody is looking at the app. */
+    private fun notifyIfUnattended(error: WebServerError) {
+        if (!error.isAutoStop && error != WebServerError.WIFI_LOST) return
+        val text = getString(error.messageRes)
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_web_access)
+            .setContentTitle(getString(R.string.web_server_notification_stopped))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openAppIntent())
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(this).notify(STOPPED_NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+            // Notifications are off. The settings screen still shows the reason.
+        }
+    }
+
+    private fun openAppIntent(): PendingIntent? =
+        packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
+            PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE)
+        }
+
     /** Posts or refreshes the ongoing notification. Returns false if Android refuses. */
     private fun enterForeground(): Boolean {
-        NotificationManagerCompat.from(this).createNotificationChannel(
+        val notifications = NotificationManagerCompat.from(this)
+        notifications.cancel(STOPPED_NOTIFICATION_ID)
+        notifications.createNotificationChannel(
             NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
                 .setName(getString(R.string.web_server_notification_channel))
                 .build(),
@@ -209,14 +254,11 @@ class WebServerService : Service() {
             Intent(this, WebServerService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val open = packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
-            PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE)
-        }
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_web_access)
             .setContentTitle(getString(R.string.web_server_notification_title))
             .setContentText(notificationText ?: getString(R.string.web_server_notification_starting))
-            .setContentIntent(open)
+            .setContentIntent(openAppIntent())
             .addAction(0, getString(R.string.web_server_stop), stop)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
