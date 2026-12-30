@@ -32,7 +32,9 @@ import com.naimr02.traylane.data.TraylaneDatabase
 import com.naimr02.traylane.data.KanbanRepository
 import com.naimr02.traylane.data.ThemeMode
 import com.naimr02.traylane.data.ThemePreferences
+import com.naimr02.traylane.data.WebServerPreferences
 import com.naimr02.traylane.ui.KanbanViewModel
+import com.naimr02.traylane.ui.WebServerViewModel
 import com.naimr02.traylane.ui.screens.AboutScreen
 import com.naimr02.traylane.ui.screens.ArchiveScreen
 import com.naimr02.traylane.ui.screens.ExportBackupScreen
@@ -41,6 +43,7 @@ import com.naimr02.traylane.ui.screens.KanbanBoardScreen
 import com.naimr02.traylane.ui.screens.ManageColumnsScreen
 import com.naimr02.traylane.ui.screens.OnboardingScreen
 import com.naimr02.traylane.ui.screens.SettingsScreen
+import com.naimr02.traylane.ui.screens.WebServerRoute
 import com.naimr02.traylane.ui.theme.TraylaneTheme
 import com.naimr02.traylane.ui.theme.fadeThroughEnter
 import com.naimr02.traylane.ui.theme.fadeThroughExit
@@ -49,6 +52,9 @@ import com.naimr02.traylane.ui.theme.sharedAxisExit
 import com.naimr02.traylane.ui.theme.sharedAxisPopEnter
 import com.naimr02.traylane.ui.theme.sharedAxisPopExit
 import com.naimr02.traylane.ui.theme.LocalHapticsEnabled
+import com.naimr02.traylane.web.WEB_ACCESS_ENABLED
+import com.naimr02.traylane.web.WebServerController
+import com.naimr02.traylane.web.WebServerStatus
 
 const val ROUTE_ONBOARDING = "onboarding"
 const val ROUTE_BOARD = "board"
@@ -58,18 +64,16 @@ const val ROUTE_ARCHIVE = "archive"
 const val ROUTE_EXPORT_BACKUP = "export_backup"
 const val ROUTE_IMPORT_BACKUP = "import_backup"
 const val ROUTE_ABOUT = "about"
+const val ROUTE_WEB_SERVER = "web_server"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val database = TraylaneDatabase.getInstance(applicationContext)
-        val repository = KanbanRepository(
-            columnDao = database.columnDao(),
-            taskDao = database.taskDao(),
-        )
+        val repository = KanbanRepository(TraylaneDatabase.getInstance(applicationContext))
         val themePreferences = ThemePreferences(applicationContext)
+        val webServerPreferences = WebServerPreferences(applicationContext)
 
         setContent {
             val kanbanViewModel: KanbanViewModel = viewModel(
@@ -183,6 +187,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     composable(ROUTE_SETTINGS) {
+                        val webStatus by WebServerController.status.collectAsStateWithLifecycle()
                         SettingsScreen(
                             themeMode = uiState.themeMode,
                             useDynamicColor = uiState.useDynamicColor,
@@ -222,6 +227,30 @@ class MainActivity : ComponentActivity() {
                                     launchSingleTop = true
                                 }
                             },
+                            onNavigateBack = { navController.popBackStack() },
+                            onOpenWebAccess = if (WEB_ACCESS_ENABLED) {
+                                {
+                                    navController.navigate(ROUTE_WEB_SERVER) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                            webAccessAddress = (webStatus as? WebServerStatus.Running)
+                                ?.let { it.lanUrl ?: it.localhostUrl },
+                        )
+                    }
+
+                    composable(ROUTE_WEB_SERVER) {
+                        val webServerViewModel: WebServerViewModel = viewModel(
+                            factory = WebServerViewModel.provideFactory(
+                                webServerPreferences,
+                                WebServerController.status,
+                            ),
+                        )
+                        WebServerRoute(
+                            viewModel = webServerViewModel,
                             onNavigateBack = { navController.popBackStack() },
                         )
                     }

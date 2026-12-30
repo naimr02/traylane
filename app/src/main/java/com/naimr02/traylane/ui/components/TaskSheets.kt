@@ -195,15 +195,16 @@ fun TaskEditorContent(
     val shapes = LocalKanbanShapes.current
     val isNewTask = existingTask == null
 
-    var selectedColumnId by remember(existingTask, initialColumnId) {
+    // Keyed on the id: a browser edit re-emits the task, which must not discard an unsaved draft.
+    var selectedColumnId by remember(existingTask?.id, initialColumnId) {
         mutableLongStateOf(existingTask?.columnId ?: initialColumnId)
     }
-    var selectedPriority by remember(existingTask, defaultPriority) {
+    var selectedPriority by remember(existingTask?.id, defaultPriority) {
         mutableStateOf(existingTask?.priority ?: defaultPriority)
     }
-    var dueDateLabel by remember(existingTask) { mutableStateOf(existingTask?.dueDateLabel.orEmpty()) }
-    var subtasks by remember(existingTask) { mutableStateOf(existingTask?.subtasks.orEmpty()) }
-    var selectedEffortPoints by remember(existingTask) { mutableStateOf(existingTask?.effortPoints) }
+    var dueDateLabel by remember(existingTask?.id) { mutableStateOf(existingTask?.dueDateLabel.orEmpty()) }
+    var subtasks by remember(existingTask?.id) { mutableStateOf(existingTask?.subtasks.orEmpty()) }
+    var selectedEffortPoints by remember(existingTask?.id) { mutableStateOf(existingTask?.effortPoints) }
 
     // Editor text lives in TextFieldState instances keyed on the editor session (the task id), so a
     // background Room re-emission can never rebuild the buffer and wipe an in-flight edit.
@@ -218,7 +219,7 @@ fun TaskEditorContent(
     }
     val newSubtaskState = rememberTextFieldState()
     var hasSubmitted by remember(existingTask?.id) { mutableStateOf(false) }
-    var showExtraDetails by remember(existingTask) { mutableStateOf(false) }
+    var showExtraDetails by remember(existingTask?.id) { mutableStateOf(false) }
     var showDatePickerDialog by remember { mutableStateOf(false) }
 
     val titleFocusRequester = remember { FocusRequester() }

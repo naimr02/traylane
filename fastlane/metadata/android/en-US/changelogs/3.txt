@@ -1,0 +1,8 @@
+Version 1.1.0.
+
+- New optional Web access: open your board in a browser on the same Wi-Fi
+- Read-only by default, or Full edit to add, edit, move and delete tasks with live updates
+- Password on by default, with a QR code for the address
+- Off until you tap Start. Stops after 30 idle minutes or 8 hours
+- Web access needs network permissions, listed in the README
+- Traffic is not encrypted, so use trusted Wi-Fi only

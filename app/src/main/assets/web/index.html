@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Traylane</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <h1>Traylane</h1>
+    <span class="badge" id="mode" role="status" hidden></span>
+    <span class="spacer"></span>
+    <button type="button" class="button" id="theme">Theme: auto</button>
+    <button type="button" class="button" id="logout" hidden>Sign out</button>
+  </header>
+  <p class="status" id="status" role="status"></p>
+  <nav class="picker" id="picker" aria-label="Columns"></nav>
+  <main class="board" id="board"></main>
+  <button type="button" class="button primary fab" id="create" hidden>New task</button>
+
+  <dialog class="editor" id="editor" aria-labelledby="editor-heading">
+    <form id="editor-form" novalidate>
+      <h2 id="editor-heading">New task</h2>
+      <p class="message" id="editor-message" role="alert"></p>
+      <fieldset id="editor-fields">
+        <label for="edit-title">Title</label>
+        <input type="text" id="edit-title" maxlength="200" autocomplete="off">
+
+        <label for="edit-description">Description</label>
+        <textarea id="edit-description" rows="3" maxlength="10000"></textarea>
+
+        <label for="edit-stage">Stage</label>
+        <select id="edit-stage"></select>
+
+        <span class="label" id="priority-label">Priority</span>
+        <div class="segments" role="radiogroup" aria-labelledby="priority-label">
+          <label><input type="radio" name="priority" value="URGENT"><span>Urgent</span></label>
+          <label><input type="radio" name="priority" value="HIGH"><span>High</span></label>
+          <label><input type="radio" name="priority" value="MEDIUM"><span>Medium</span></label>
+          <label><input type="radio" name="priority" value="LOW"><span>Low</span></label>
+        </div>
+
+        <span class="label" id="effort-label">Effort points</span>
+        <div class="segments" role="radiogroup" aria-labelledby="effort-label">
+          <label><input type="radio" name="effort" value=""><span>None</span></label>
+          <label><input type="radio" name="effort" value="1"><span>1</span></label>
+          <label><input type="radio" name="effort" value="2"><span>2</span></label>
+          <label><input type="radio" name="effort" value="3"><span>3</span></label>
+          <label><input type="radio" name="effort" value="5"><span>5</span></label>
+          <label><input type="radio" name="effort" value="8"><span>8</span></label>
+        </div>
+
+        <label for="edit-due">Due date</label>
+        <input type="text" id="edit-due" maxlength="40" autocomplete="off" placeholder="No due date">
+        <div class="row">
+          <button type="button" class="button small" data-due="Today">Today</button>
+          <button type="button" class="button small" data-due="Tomorrow">Tomorrow</button>
+          <input type="date" id="edit-due-date" aria-label="Pick a due date">
+        </div>
+
+        <label for="edit-tags">Tags, separated by commas</label>
+        <input type="text" id="edit-tags" autocomplete="off">
+
+        <span class="label" id="subtasks-label">Subtasks</span>
+        <ul class="subtasks" id="edit-subtasks" aria-labelledby="subtasks-label"></ul>
+        <div class="row">
+          <input type="text" id="edit-new-subtask" maxlength="200" autocomplete="off" aria-label="New subtask" placeholder="Add subtask">
+          <button type="button" class="button small" id="edit-add-subtask">Add</button>
+        </div>
+      </fieldset>
+      <div class="row footer">
+        <button type="button" class="button danger" id="edit-delete">Delete</button>
+        <span class="spacer"></span>
+        <button type="button" class="button" id="edit-cancel">Cancel</button>
+        <button type="submit" class="button primary" id="edit-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+  <noscript><p class="status">This page needs JavaScript.</p></noscript>
+</body>
+</html>

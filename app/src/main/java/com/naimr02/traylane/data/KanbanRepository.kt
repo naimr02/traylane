@@ -1,6 +1,7 @@
 package com.naimr02.traylane.data
 
 import androidx.compose.runtime.Immutable
+import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -21,10 +22,14 @@ enum class WorkspaceTemplate {
     MINIMAL_THREE_STAGE,
 }
 
-class KanbanRepository(
-    private val columnDao: KanbanColumnDao,
-    private val taskDao: TaskDao,
-) {
+/**
+ * Every write that touches more than one row runs in a transaction, so edits from the phone and a
+ * browser queue up instead of interleaving.
+ */
+class KanbanRepository(private val database: TraylaneDatabase) {
+    private val columnDao = database.columnDao()
+    private val taskDao = database.taskDao()
+
     val columns: Flow<List<KanbanColumnEntity>> = columnDao.observeColumns()
     val tasks: Flow<List<TaskEntity>> = taskDao.observeActiveTasks()
     val archivedTasks: Flow<List<TaskEntity>> = taskDao.observeArchivedTasks()
@@ -32,8 +37,16 @@ class KanbanRepository(
 
     suspend fun hasExistingColumns(): Boolean = columnDao.getColumnCount() > 0
 
-    suspend fun seedWorkspaceTemplate(template: WorkspaceTemplate) {
-        if (columnDao.getColumnCount() > 0) return
+    suspend fun getColumns(): List<KanbanColumnEntity> = columnDao.getColumnsSync()
+
+    suspend fun getActiveTask(taskId: Long): TaskEntity? =
+        taskDao.getTaskById(taskId)?.takeUnless { it.isArchived }
+
+    /** Groups a read and the write that depends on it. The writes below may be nested inside. */
+    suspend fun <R> inTransaction(block: suspend () -> R): R = database.withTransaction(block)
+
+    suspend fun seedWorkspaceTemplate(template: WorkspaceTemplate): Unit = database.withTransaction {
+        if (columnDao.getColumnCount() > 0) return@withTransaction
 
         val columnsToInsert = when (template) {
             WorkspaceTemplate.DEFAULT_BOARD -> listOf(
@@ -68,7 +81,7 @@ class KanbanRepository(
         subtasksJson: String = "[]",
         effortPoints: Int? = null,
         isDoneColumn: Boolean,
-    ): Long {
+    ): Long = database.withTransaction {
         val existing = taskDao.getTasksForColumnSync(columnId)
         // Shift existing tasks down so the newly created task lands prominently at the top
         if (existing.isNotEmpty()) {
@@ -87,7 +100,7 @@ class KanbanRepository(
             position = 0,
             completedAt = if (isDoneColumn) System.currentTimeMillis() else null,
         )
-        return taskDao.insertTask(task)
+        taskDao.insertTask(task)
     }
 
     suspend fun updateTask(
@@ -101,8 +114,10 @@ class KanbanRepository(
         subtasksJson: String,
         effortPoints: Int? = null,
         targetIsDoneColumn: Boolean,
-    ) {
-        val movedColumn = task.columnId != targetColumnId
+    ) = database.withTransaction {
+        // The caller's copy may predate a move or reorder made from the other device.
+        val current = taskDao.getTaskById(task.id) ?: return@withTransaction
+        val movedColumn = current.columnId != targetColumnId
         val nextPosition = if (movedColumn) {
             val targetTasks = taskDao.getTasksForColumnSync(targetColumnId)
             if (targetTasks.isNotEmpty()) {
@@ -110,10 +125,10 @@ class KanbanRepository(
             }
             0
         } else {
-            task.position
+            current.position
         }
 
-        val updated = task.copy(
+        val updated = current.copy(
             columnId = targetColumnId,
             title = title.trim(),
             description = description.trim(),
@@ -123,12 +138,12 @@ class KanbanRepository(
             subtasksJson = subtasksJson,
             effortPoints = effortPoints,
             position = nextPosition,
-            completedAt = if (targetIsDoneColumn) (task.completedAt ?: System.currentTimeMillis()) else null,
+            completedAt = if (targetIsDoneColumn) (current.completedAt ?: System.currentTimeMillis()) else null,
         )
         taskDao.updateTask(updated)
 
         if (movedColumn) {
-            reindexColumnTasks(task.columnId)
+            reindexColumnTasks(current.columnId)
         }
     }
 
@@ -136,9 +151,9 @@ class KanbanRepository(
         taskId: Long,
         targetColumnId: Long,
         targetIsDoneColumn: Boolean,
-    ): Boolean {
-        val task = taskDao.getTaskById(taskId) ?: return false
-        if (task.columnId == targetColumnId) return false
+    ): Boolean = database.withTransaction {
+        val task = taskDao.getTaskById(taskId) ?: return@withTransaction false
+        if (task.columnId == targetColumnId) return@withTransaction false
         val previousColumnId = task.columnId
 
         val targetTasks = taskDao.getTasksForColumnSync(targetColumnId)
@@ -154,16 +169,16 @@ class KanbanRepository(
             ),
         )
         reindexColumnTasks(previousColumnId)
-        return true
+        true
     }
 
-    suspend fun reorderTaskInColumn(taskId: Long, moveUp: Boolean) {
-        val task = taskDao.getTaskById(taskId) ?: return
+    suspend fun reorderTaskInColumn(taskId: Long, moveUp: Boolean) = database.withTransaction {
+        val task = taskDao.getTaskById(taskId) ?: return@withTransaction
         val siblings = taskDao.getTasksForColumnSync(task.columnId).toMutableList()
         val index = siblings.indexOfFirst { it.id == taskId }
-        if (index == -1) return
+        if (index == -1) return@withTransaction
         val targetIndex = if (moveUp) index - 1 else index + 1
-        if (targetIndex !in siblings.indices) return
+        if (targetIndex !in siblings.indices) return@withTransaction
 
         val item = siblings.removeAt(index)
         siblings.add(targetIndex, item)
@@ -176,8 +191,8 @@ class KanbanRepository(
         targetColumnId: Long,
         targetPosition: Int,
         targetIsDoneColumn: Boolean,
-    ): Boolean {
-        val task = taskDao.getTaskById(taskId) ?: return false
+    ): Boolean = database.withTransaction {
+        val task = taskDao.getTaskById(taskId) ?: return@withTransaction false
         val previousColumnId = task.columnId
         val targetTasks = taskDao.getTasksForColumnSync(targetColumnId)
             .filter { it.id != taskId }
@@ -193,10 +208,10 @@ class KanbanRepository(
         if (previousColumnId != targetColumnId) {
             reindexColumnTasks(previousColumnId)
         }
-        return true
+        true
     }
 
-    suspend fun duplicateTask(task: TaskEntity): Long {
+    suspend fun duplicateTask(task: TaskEntity): Long = database.withTransaction {
         val siblings = taskDao.getTasksForColumnSync(task.columnId).toMutableList()
         val insertIndex = (siblings.indexOfFirst { it.id == task.id }.takeIf { it >= 0 } ?: 0) + 1
         val copyEntity = task.copy(
@@ -209,17 +224,17 @@ class KanbanRepository(
         val inserted = copyEntity.copy(id = newId)
         siblings.add(insertIndex.coerceIn(0, siblings.size), inserted)
         taskDao.updateTasks(siblings.mapIndexed { idx, t -> t.copy(position = idx) })
-        return newId
+        newId
     }
 
-    suspend fun deleteTask(taskId: Long): TaskEntity? {
-        val task = taskDao.getTaskById(taskId) ?: return null
+    suspend fun deleteTask(taskId: Long): TaskEntity? = database.withTransaction {
+        val task = taskDao.getTaskById(taskId) ?: return@withTransaction null
         taskDao.deleteTaskById(taskId)
         reindexColumnTasks(task.columnId)
-        return task
+        task
     }
 
-    suspend fun restoreDeletedTask(task: TaskEntity): Long {
+    suspend fun restoreDeletedTask(task: TaskEntity): Long = database.withTransaction {
         val siblings = taskDao.getTasksForColumnSync(task.columnId).toMutableList()
         val insertIndex = task.position.coerceIn(0, siblings.size)
         val restoredId = taskDao.insertTask(task.copy(id = 0L, position = insertIndex))
@@ -230,12 +245,12 @@ class KanbanRepository(
             updatedList.add(insertIndex.coerceIn(0, updatedList.size), restored)
             taskDao.updateTasks(updatedList.mapIndexed { idx, t -> t.copy(position = idx) })
         }
-        return restoredId
+        restoredId
     }
 
-    suspend fun sweepColumnTasks(columnId: Long): List<TaskEntity> {
+    suspend fun sweepColumnTasks(columnId: Long): List<TaskEntity> = database.withTransaction {
         val existing = taskDao.getTasksForColumnSync(columnId)
-        if (existing.size < 2) return emptyList()
+        if (existing.size < 2) return@withTransaction emptyList()
         val now = System.currentTimeMillis()
         val archived = existing.map { task ->
             task.copy(
@@ -244,11 +259,11 @@ class KanbanRepository(
             )
         }
         taskDao.updateTasks(archived)
-        return archived
+        archived
     }
 
-    suspend fun restoreSweptTasks(columnId: Long, tasks: List<TaskEntity>) {
-        if (tasks.isEmpty()) return
+    suspend fun restoreSweptTasks(columnId: Long, tasks: List<TaskEntity>) = database.withTransaction {
+        if (tasks.isEmpty()) return@withTransaction
         val existing = taskDao.getTasksForColumnSync(columnId)
         val restored = tasks
             .sortedBy { it.position }
@@ -264,9 +279,9 @@ class KanbanRepository(
         reindexColumnTasks(columnId)
     }
 
-    suspend fun restoreArchivedTask(task: TaskEntity): String? {
+    suspend fun restoreArchivedTask(task: TaskEntity): String? = database.withTransaction {
         val cols = columnDao.getColumnsSync()
-        if (cols.isEmpty()) return null
+        if (cols.isEmpty()) return@withTransaction null
         val targetCol = cols.firstOrNull { it.id == task.columnId } ?: cols.first()
         val targetIsDone = cols.lastOrNull()?.id == targetCol.id
         val existingActive = taskDao.getTasksForColumnSync(targetCol.id)
@@ -282,7 +297,7 @@ class KanbanRepository(
                 completedAt = if (targetIsDone) (task.completedAt ?: System.currentTimeMillis()) else null,
             ),
         )
-        return targetCol.title
+        targetCol.title
     }
 
     suspend fun deleteArchivedTask(taskId: Long) {
@@ -293,9 +308,9 @@ class KanbanRepository(
         taskDao.deleteAllArchivedTasks()
     }
 
-    suspend fun addColumn(title: String, accentIndex: Int? = null): Long {
+    suspend fun addColumn(title: String, accentIndex: Int? = null): Long = database.withTransaction {
         val existing = columnDao.getColumnsSync()
-        if (existing.size >= MAX_KANBAN_STAGES) return -1L
+        if (existing.size >= MAX_KANBAN_STAGES) return@withTransaction -1L
         val trimmed = title.trim()
         val resolvedAccent = accentIndex ?: (existing.size % 10)
         val newCol = KanbanColumnEntity(
@@ -306,7 +321,7 @@ class KanbanRepository(
         )
         val insertedId = columnDao.insertColumn(newCol)
         syncPositionalColumnMetadata()
-        return insertedId
+        insertedId
     }
 
     suspend fun updateColumn(
@@ -314,9 +329,9 @@ class KanbanRepository(
         newTitle: String,
         accentIndex: Int,
         wipLimit: Int? = column.wipLimit,
-    ) {
+    ) = database.withTransaction {
         val trimmed = newTitle.trim()
-        if (trimmed.isEmpty()) return
+        if (trimmed.isEmpty()) return@withTransaction
         val cols = columnDao.getColumnsSync()
         val isLastStage = cols.lastOrNull()?.id == column.id
         columnDao.updateColumn(
@@ -329,12 +344,12 @@ class KanbanRepository(
         )
     }
 
-    suspend fun reorderColumn(columnId: Long, moveLeft: Boolean) {
+    suspend fun reorderColumn(columnId: Long, moveLeft: Boolean) = database.withTransaction {
         val cols = columnDao.getColumnsSync().toMutableList()
         val index = cols.indexOfFirst { it.id == columnId }
-        if (index == -1) return
+        if (index == -1) return@withTransaction
         val targetIndex = if (moveLeft) index - 1 else index + 1
-        if (targetIndex !in cols.indices) return
+        if (targetIndex !in cols.indices) return@withTransaction
 
         val item = cols.removeAt(index)
         cols.add(targetIndex, item)
@@ -345,9 +360,9 @@ class KanbanRepository(
         )
     }
 
-    suspend fun reorderColumns(orderedColumnIds: List<Long>) {
+    suspend fun reorderColumns(orderedColumnIds: List<Long>) = database.withTransaction {
         val cols = columnDao.getColumnsSync()
-        if (cols.size <= 1) return
+        if (cols.size <= 1) return@withTransaction
         val byId = cols.associateBy { it.id }
         val reordered = orderedColumnIds.mapNotNull { byId[it] }.toMutableList()
         // Append any columns that might not have been in the list safely
@@ -363,9 +378,9 @@ class KanbanRepository(
         )
     }
 
-    suspend fun deleteColumn(column: KanbanColumnEntity) {
+    suspend fun deleteColumn(column: KanbanColumnEntity) = database.withTransaction {
         val cols = columnDao.getColumnsSync()
-        if (cols.size <= MIN_KANBAN_STAGES) return // Keep at least MIN_KANBAN_STAGES workflow stages
+        if (cols.size <= MIN_KANBAN_STAGES) return@withTransaction // Keep at least MIN_KANBAN_STAGES workflow stages
         columnDao.deleteColumn(column)
         syncPositionalColumnMetadata()
     }
@@ -382,8 +397,7 @@ class KanbanRepository(
     }
 
     suspend fun exportBoardToStream(outputStream: OutputStream) = withContext(Dispatchers.IO) {
-        val cols = columnDao.getColumnsSync()
-        val allTasks = taskDao.getAllTasksSync()
+        val (cols, allTasks) = readBoard()
         BufferedWriter(OutputStreamWriter(outputStream, Charsets.UTF_8)).use { writer ->
             KanbanBackupJson.writeTo(
                 writer = writer,
@@ -401,14 +415,16 @@ class KanbanRepository(
     }
 
     suspend fun exportBoardJson(): String {
-        val cols = columnDao.getColumnsSync()
-        val allTasks = taskDao.getAllTasksSync()
+        val (cols, allTasks) = readBoard()
         return KanbanBackupJson.encode(columns = cols, tasks = allTasks)
     }
 
     suspend fun restoreBoardFromPreview(preview: BoardBackupPreview) {
         columnDao.replaceBoardData(columns = preview.columns, tasks = preview.tasks)
     }
+
+    private suspend fun readBoard(): Pair<List<KanbanColumnEntity>, List<TaskEntity>> =
+        database.withTransaction { columnDao.getColumnsSync() to taskDao.getAllTasksSync() }
 
     private suspend fun reindexColumnTasks(columnId: Long) {
         val remaining = taskDao.getTasksForColumnSync(columnId)
